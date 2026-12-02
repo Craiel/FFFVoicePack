@@ -1,8 +1,6 @@
 # Fabulous Furry Freakbrothers Voice Pack
 
-550 voice clips to play for yourself or send to party, raid or guild chat. Everyone in that chat who has the addon hears the clip.
-
-![](screenshots/window.png)
+550 voice clips to play for yourself or send to say, party, raid or guild chat. Everyone in that chat who has the addon hears the clip. The game's emotes sit in the same menu.
 
 ![](screenshots/chat.png)
 
@@ -14,28 +12,38 @@ Copy the `FFFVoicePack` folder into `World of Warcraft\_forever_\Interface\AddOn
 
 ## Usage
 
-Open the window from the addon menu on the minimap, or with `/vp`.
+Click the speaker button in the chat window's column of buttons, above the chat menu button. The menu opens beside the chat. The addon menu on the minimap and `/vp` open it too.
 
-- **Search** filters the lines by their text.
-- **Click** a line to select it. **Right-click** plays it for you.
-- **Play** plays the selected line for you.
-- **Party**, **Raid** and **Guild** send it to that chat. A button is grey when you are not in a group, raid or guild.
-- **Enabled** turns the addon off and on. When it is off, nothing plays or is sent, including lines from other players.
+**Voice pack tab**
+
+- Pick where a click sends a line: **Me** (only you hear it), **Say**, **Party**, **Raid** or **Guild**. A channel is grey when you are not in a group, raid or guild.
+- **Click** a line to send it. **Right-click** stars it as a favourite. Favourites are listed first.
+- The speaker at the end of a line plays it for you only.
+- The speaker at the top right turns the addon off and on. When it is off, nothing plays or is sent, including lines from other players. The chat button shows the speaker crossed out.
+
+**Emotes tab**
+
+- **Click** an emote to perform it. **Right-click** stars it as a favourite.
+- A speaker marks the emotes your character speaks. **Voice emotes only** lists just those.
+
+In both tabs, type in the search box to filter, and press **Enter** to use the top match.
 
 For macros:
 
 ```
 /vp play 42
+/vp say 42
 /vp party 42
 /vp raid 42
 /vp guild 42
+/vp emotes
 ```
 
 ## How it works
 
 A clip goes out as a chat line, `#fff042: <text>`. The addon plays any such line it sees in say, yell, party, raid or guild chat.
 
-- At most one clip plays every 2 seconds, and you can send at most one every 2 seconds.
+- At most one clip from chat plays every 2 seconds, and you can send at most one every 2 seconds. A clip you play for yourself plays at once and cuts off the one you played before.
 - Nothing is sent while the game blocks addon chat.
 - Lines in encounters whose text the game hides from addons are ignored.
 

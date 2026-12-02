@@ -1,25 +1,29 @@
 local _, ns = ...
 -- luacheck: globals SLASH_FFFVOICEPACK1 FFFVoicePack_OnAddonCompartmentClick
 
-local Voice, Window = ns.Voice, ns.Window
+local Voice, Menu = ns.Voice, ns.Menu
 local tonumber = tonumber
 
-local SEND_COMMANDS = { party = "PARTY", raid = "RAID", guild = "GUILD" }
+local SEND_COMMANDS = { play = "SELF", say = "SAY", party = "PARTY", raid = "RAID", guild = "GUILD" }
 
--- /vp opens the window; /vp play|party|raid|guild <id> plays or sends a line directly (for macros).
+-- /vp opens the menu, /vp emotes its emotes tab; /vp play|say|party|raid|guild <id> plays or sends a line
+-- directly (for macros).
 SLASH_FFFVOICEPACK1 = "/vp"
 SlashCmdList.FFFVOICEPACK = function(input)
-    local command, id = input:lower():match("^(%a+)%s+(%d+)$")
-    id = tonumber(id)
-    if command == "play" then
-        Voice.Play(id)
-    elseif SEND_COMMANDS[command] then
-        Voice.Send(id, SEND_COMMANDS[command])
+    input = input:lower()
+    local command, id = input:match("^(%a+)%s+(%d+)$")
+    if SEND_COMMANDS[command] then
+        local problem = Voice.Send(tonumber(id), SEND_COMMANDS[command])
+        if problem then
+            UIErrorsFrame:AddExternalErrorMessage(problem)
+        end
+    elseif input == "emotes" then
+        Menu.Toggle("emotes")
     else
-        Window.Toggle()
+        Menu.Toggle("voice")
     end
 end
 
 function FFFVoicePack_OnAddonCompartmentClick()
-    Window.Toggle()
+    Menu.Toggle()
 end
