@@ -5,7 +5,7 @@ local _, ns = ...
 
 local L, Emotes, Style = ns.L, ns.Emotes, ns.Style
 
-local PLATE_HEIGHT = 18
+local PLATE_HEIGHT = 20
 
 local EmoteTab = {}
 ns.EmoteTab = EmoteTab
@@ -79,13 +79,12 @@ local handlers = {
     end,
 }
 
--- Builds the tab into pane, its switch into corner (right end of the tab row). The list starts under the
--- search box; research runs the menu's search again.
-function EmoteTab.Build(pane, corner, search, research)
+-- Builds the tab into pane (under the search box), its switch into corner (right end of the tab row); research
+-- runs the menu's search again. Returns the tab: Search, UseFirst and top, the height above its list.
+function EmoteTab.Build(pane, corner, research)
     BuildFilter(corner, research)
     list = ns.CreateList(pane, handlers)
-    list:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -6)
-    list:SetPoint("BOTTOMRIGHT")
+    list:SetAllPoints()
     pane:SetScript("OnShow", UpdateFilter)
     return { Search = Search, UseFirst = list.UseFirst, top = 0 }
 end

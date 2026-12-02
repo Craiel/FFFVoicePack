@@ -5,11 +5,11 @@ local _, ns = ...
 
 local L, Style = ns.L, ns.Style
 
-local WIDTH = 320
+local WIDTH = 360
 local ROWS = 14
 local INSET = 8
 local BOTTOM = 12
-local PLATE_HEIGHT = 18
+local PLATE_HEIGHT = 20
 local SEARCH_HEIGHT = 22
 local GAP = 6
 -- The game's menu art reaches past the frame on each side.
@@ -42,10 +42,6 @@ local function ShowTab(key)
         tab.plate:Paint()
         tab.pane:SetShown(tabKey == key)
     end
-    local pane, top = tabs[key].pane, tabs[key].top
-    frame.SearchField:ClearAllPoints()
-    frame.SearchField:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -top)
-    frame.SearchField:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, -top)
     frame.Search:SetText("")
     Search()
 end
@@ -73,6 +69,8 @@ end
 local function BuildSearch()
     local field = CreateFrame("Frame", nil, frame)
     field:SetHeight(SEARCH_HEIGHT)
+    field:SetPoint("TOPLEFT", INSET, -(INSET + PLATE_HEIGHT + GAP))
+    field:SetPoint("TOPRIGHT", -INSET, -(INSET + PLATE_HEIGHT + GAP))
     field.box = Style.Box(field, true)
     frame.SearchField = field
 
@@ -122,8 +120,8 @@ local function BuildSearch()
         clear:SetShown(not empty)
         Search()
     end)
-    search:SetScript("OnEditFocusGained", function() Style.Glow(field.box, true) end)
-    search:SetScript("OnEditFocusLost", function() Style.Glow(field.box, false) end)
+    search:SetScript("OnEditFocusGained", function() Style.Edge(field.box, true) end)
+    search:SetScript("OnEditFocusLost", function() Style.Edge(field.box, false) end)
     -- Enter uses the top match: type "dance", press Enter.
     search:SetScript("OnEnterPressed", function(self)
         self:ClearFocus()
@@ -151,14 +149,14 @@ local function AddTab(key, previous)
     plate:SetScript("OnClick", function() ShowTab(key) end)
 
     local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", INSET, -(INSET + PLATE_HEIGHT + GAP))
+    pane:SetPoint("TOPLEFT", frame.SearchField, "BOTTOMLEFT", 0, -GAP)
     pane:SetPoint("BOTTOMRIGHT", -INSET, BOTTOM)
     -- The tab's own switch sits at the right end of the tab row.
     local corner = CreateFrame("Frame", nil, pane)
     corner:SetSize(1, PLATE_HEIGHT)
     corner:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -INSET, -INSET)
 
-    local tab = TAB_MODULE[key].Build(pane, corner, frame.SearchField, Search)
+    local tab = TAB_MODULE[key].Build(pane, corner, Search)
     tab.plate, tab.pane = plate, pane
     tabs[key] = tab
     return plate
@@ -189,7 +187,7 @@ local function Build()
     for _, tab in pairs(tabs) do
         tallest = math.max(tallest, tab.top)
     end
-    frame:SetSize(WIDTH, INSET + PLATE_HEIGHT + GAP + tallest + SEARCH_HEIGHT + GAP
+    frame:SetSize(WIDTH, INSET + PLATE_HEIGHT + GAP + SEARCH_HEIGHT + GAP + tallest
         + ROWS * ns.LIST_ROW_HEIGHT + BOTTOM)
 
     frame.Count = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")

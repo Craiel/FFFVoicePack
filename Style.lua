@@ -1,5 +1,6 @@
--- The look: dark plates with the bronze rim of Forever's action buttons, tan at rest, gold on hover and for
--- the current choice, grey when unavailable.
+-- The look: dark rounded plates with a thin bronze outline and tan text at rest, gold on hover and for the
+-- current choice, grey when unavailable. The plates are two white nine-slice textures (tools/rounded.mjs),
+-- tinted here.
 local addonName, ns = ...
 
 local Style = {}
@@ -10,33 +11,38 @@ Style.TAN = { 0.83, 0.71, 0.52 }
 Style.DIM = { 0.62, 0.58, 0.50 }
 Style.OFF = { 0.42, 0.42, 0.42 }
 Style.TEXT = { 1, 1, 1 }
-Style.DIM_HEX = "9e9480"
 Style.MEDIA = "Interface\\AddOns\\" .. addonName .. "\\media\\"
 
-local PLATE = { 0.06, 0.06, 0.065, 0.92 }
-local FIELD = { 0.03, 0.045, 0.05, 0.65 }
-local GLOW = { 1, 0.75, 0.45, 0.6 }
+-- The corners of round.png and ring.png, kept whole when a plate stretches.
+local SLICE = 9
 
--- A filled box with the rim on frame. Style.Glow(box, shown) lights its rim.
-function Style.Box(frame, field)
-    local box = { frame = frame }
-    box.fill = frame:CreateTexture(nil, "BACKGROUND")
-    box.fill:SetColorTexture(unpack(field and FIELD or PLATE))
-    box.fill:SetPoint("TOPLEFT", ns.RIM_FILL, -ns.RIM_FILL)
-    box.fill:SetPoint("BOTTOMRIGHT", -ns.RIM_FILL, ns.RIM_FILL)
-    box.rim = ns.Rim(frame, "BORDER")
-    return box
+local FILL = { 0.07, 0.065, 0.06, 0.9 }
+local FIELD_FILL = { 0.02, 0.02, 0.025, 0.75 }
+local EDGE = { 0.55, 0.42, 0.26, 0.9 }
+local EDGE_LIT = { 0.9, 0.7, 0.32, 1 }
+local EDGE_OFF = { 0.3, 0.3, 0.3, 0.8 }
+
+local function Sliced(frame, file, layer, color)
+    local texture = frame:CreateTexture(nil, layer)
+    texture:SetTexture(Style.MEDIA .. file)
+    texture:SetTextureSliceMargins(SLICE, SLICE, SLICE, SLICE)
+    texture:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+    texture:SetAllPoints()
+    texture:SetVertexColor(unpack(color))
+    return texture
 end
 
-function Style.Glow(box, shown)
-    if not box.glow then
-        if not shown then
-            return
-        end
-        box.glow = ns.Rim(box.frame, "ARTWORK", true)
-        ns.RimColor(box.glow, unpack(GLOW))
-    end
-    ns.RimShown(box.glow, shown)
+-- A rounded plate drawn on frame; field makes it the darker plate of a text field.
+function Style.Box(frame, field)
+    return {
+        fill = Sliced(frame, "round.png", "BACKGROUND", field and FIELD_FILL or FILL),
+        edge = Sliced(frame, "ring.png", "BORDER", EDGE),
+    }
+end
+
+-- Colours a box's outline: lit (gold), off (grey), or at rest.
+function Style.Edge(box, lit, off)
+    box.edge:SetVertexColor(unpack(off and EDGE_OFF or lit and EDGE_LIT or EDGE))
 end
 
 local function Color(plate)
@@ -50,7 +56,7 @@ end
 
 -- Redraws a plate from its state: lit (the current choice), off (unavailable), idle (its colour at rest).
 local function Paint(plate)
-    Style.Glow(plate.box, (plate.lit or plate:IsMouseOver()) and not plate.off)
+    Style.Edge(plate.box, plate.lit or plate:IsMouseOver(), plate.off)
     local r, g, b = unpack(Color(plate))
     if plate.Glyph then
         plate.Glyph:SetVertexColor(r, g, b)
@@ -86,7 +92,7 @@ function Style.Label(plate, text)
     plate.Label = plate:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     plate.Label:SetPoint("CENTER")
     plate.Label:SetText(text)
-    plate:SetWidth(math.ceil(plate.Label:GetStringWidth()) + 18)
+    plate:SetWidth(math.ceil(plate.Label:GetStringWidth()) + 24)
     plate:Paint()
 end
 

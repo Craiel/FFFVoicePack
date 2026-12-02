@@ -5,8 +5,9 @@ local addonName, ns = ...
 local L, Voice, Menu, Style = ns.L, ns.Voice, ns.Menu, ns.Style
 
 local SIZE = 30
--- Past the chat background and its border, which reach 6 px beyond the chat frame.
-local OFFSET_X, OFFSET_Y = 10, 3
+-- The chat's border is drawn 4 px outside its background; the button keeps 8 px clear of it and lines up
+-- with its top.
+local OFFSET_X, OFFSET_Y = 12, 4
 
 local ChatButton = {}
 ns.ChatButton = ChatButton
@@ -20,7 +21,7 @@ end
 
 function ChatButton.Start()
     button = Style.Plate(DEFAULT_CHAT_FRAME, SIZE)
-    button:SetPoint("TOPLEFT", DEFAULT_CHAT_FRAME, "TOPRIGHT", OFFSET_X, OFFSET_Y)
+    button:SetPoint("TOPLEFT", DEFAULT_CHAT_FRAME.Background, "TOPRIGHT", OFFSET_X, OFFSET_Y)
     button:SetFrameLevel(DEFAULT_CHAT_FRAME:GetFrameLevel() + 10)
     Style.Glyph(button, "emote.png", SIZE - 12)
     button:SetScript("OnClick", function() Menu.Toggle() end)

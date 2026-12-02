@@ -7,7 +7,7 @@ local L, Voice, Style = ns.L, ns.Voice, ns.Style
 local format = string.format
 
 local CHANNEL_LABEL = { SELF = L["Me"], SAY = SAY, PARTY = PARTY, RAID = RAID, GUILD = GUILD }
-local PLATE_HEIGHT = 18
+local PLATE_HEIGHT = 20
 local GAP = 4
 -- The slash over the speaker while the sound is off, in the rim's colours at rest and lit.
 local STRIKE = { 106 / 255, 88 / 255, 69 / 255 }
@@ -168,18 +168,18 @@ local handlers = {
     end,
 }
 
--- Builds the tab into pane, its switch into corner (right end of the tab row). The menu puts the search box
--- the returned top below the pane's top; the list starts under it.
-function VoiceTab.Build(pane, corner, search)
+-- Builds the tab into pane (under the search box), its switch into corner (right end of the tab row). Returns
+-- the tab: Search, UseFirst and top, the height above its list.
+function VoiceTab.Build(pane, corner)
     for id, text in pairs(ns.Lines) do
         entries[#entries + 1] = { id = id, text = text, search = format("%03d %s", id, text:lower()) }
     end
     table.sort(entries, function(a, b) return a.id < b.id end)
 
     BuildSoundPlate(corner)
-    BuildChannels(pane)
+    local strip = BuildChannels(pane)
     list = ns.CreateList(pane, handlers)
-    list:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -6)
+    list:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, -6)
     list:SetPoint("BOTTOMRIGHT")
 
     -- Group and guild changes grey out or light up channels while the tab shows.
