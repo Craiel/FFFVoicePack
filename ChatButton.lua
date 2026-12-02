@@ -1,8 +1,12 @@
--- The button that opens the menu: in the main chat window's column of buttons, above the chat menu button,
--- drawn like the game's own chat buttons. It shows the speaker crossed out while the voice pack is off.
+-- The button that opens the menu, docked to the right edge of the main chat window at its top, so it moves and
+-- hides with the chat. It is grey while the voice pack is off.
 local addonName, ns = ...
 
-local L, Voice, Menu = ns.L, ns.Voice, ns.Menu
+local L, Voice, Menu, Style = ns.L, ns.Voice, ns.Menu, ns.Style
+
+local SIZE = 30
+-- Past the chat background and its border, which reach 6 px beyond the chat frame.
+local OFFSET_X, OFFSET_Y = 10, 3
 
 local ChatButton = {}
 ns.ChatButton = ChatButton
@@ -10,30 +14,20 @@ ns.ChatButton = ChatButton
 local button
 
 function ChatButton.Update()
-    local atlas = Voice.IsEnabled() and "chatframe-button-icon-speaker-on" or "chatframe-button-icon-speaker-off"
-    button.Icon:SetAtlas(atlas)
+    button.idle = not Voice.IsEnabled() and Style.OFF or nil
+    button:Paint()
 end
 
 function ChatButton.Start()
-    button = CreateFrame("Button", "FFFVoicePackChatButton", ChatFrameMenuButton:GetParent())
-    button:SetSize(27, 26)
-    button:SetPoint("BOTTOM", ChatFrameMenuButton, "TOP", 0, 2)
-    button:SetNormalAtlas("chatframe-button-up")
-    button:SetPushedAtlas("chatframe-button-down")
-    button:SetHighlightAtlas("chatframe-button-highlight", "ADD")
-    button.Icon = button:CreateTexture(nil, "OVERLAY")
-    button.Icon:SetSize(15, 15)
-    button.Icon:SetPoint("CENTER")
-    button:SetScript("OnMouseDown", function(self) self.Icon:SetPoint("CENTER", -1, -2) end)
-    button:SetScript("OnMouseUp", function(self) self.Icon:SetPoint("CENTER") end)
+    button = Style.Plate(DEFAULT_CHAT_FRAME, SIZE)
+    button:SetPoint("TOPLEFT", DEFAULT_CHAT_FRAME, "TOPRIGHT", OFFSET_X, OFFSET_Y)
+    button:SetFrameLevel(DEFAULT_CHAT_FRAME:GetFrameLevel() + 10)
+    Style.Glyph(button, "emote.png", SIZE - 12)
     button:SetScript("OnClick", function() Menu.Toggle() end)
-    button:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(C_AddOns.GetAddOnMetadata(addonName, "Title"), 1, 1, 1)
-        GameTooltip:AddLine(L["Voice pack and emotes"])
-        GameTooltip:Show()
+    button:HookScript("OnEnter", function(self)
+        Style.Tooltip(self, "ANCHOR_RIGHT", C_AddOns.GetAddOnMetadata(addonName, "Title"), L["Voice pack and emotes"])
     end)
-    button:SetScript("OnLeave", GameTooltip_Hide)
-    ChatButton.Update()
+    button:HookScript("OnLeave", GameTooltip_Hide)
     Menu.SetAnchor(button)
+    ChatButton.Update()
 end

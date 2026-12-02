@@ -3,19 +3,22 @@
 local _, ns = ...
 -- luacheck: globals FFFVoicePackDB
 
-local L, Voice = ns.L, ns.Voice
+local L, Voice, Style = ns.L, ns.Voice, ns.Style
 local format = string.format
 
 local CHANNEL_LABEL = { SELF = L["Me"], SAY = SAY, PARTY = PARTY, RAID = RAID, GUILD = GUILD }
-local STRIP_HEIGHT = 22
-local STRIP_GAP = 4
+local PLATE_HEIGHT = 18
+local GAP = 4
+-- The slash over the speaker while the sound is off, in the rim's colours at rest and lit.
+local STRIKE = { 106 / 255, 88 / 255, 69 / 255 }
+local STRIKE_LIT = { 170 / 255, 128 / 255, 88 / 255 }
 
 local VoiceTab = {}
 ns.VoiceTab = VoiceTab
 
 local entries = {}
-local channelButtons = {}
-local list, soundButton
+local channelPlates = {}
+local list, soundPlate
 local query = ""
 
 local function ShowError(message)
@@ -24,24 +27,20 @@ local function ShowError(message)
     end
 end
 
-local function ChannelColor(channel)
-    if Voice.ChannelClosed(channel) then
-        return GRAY_FONT_COLOR
-    end
-    local info = ChatTypeInfo[channel]
-    return info and CreateColor(info.r, info.g, info.b) or HIGHLIGHT_FONT_COLOR
-end
-
 local function UpdateChannels()
-    for channel, button in pairs(channelButtons) do
-        button.Text:SetTextColor(ChannelColor(channel):GetRGB())
-        button.Selected:SetShown(channel == FFFVoicePackDB.channel)
+    for channel, plate in pairs(channelPlates) do
+        plate.lit = channel == FFFVoicePackDB.channel
+        plate.off = Voice.ChannelClosed(channel) ~= nil
+        plate:Paint()
     end
 end
 
 local function UpdateSound()
     local enabled = Voice.IsEnabled()
-    soundButton:SetNormalAtlas(enabled and "chatframe-button-icon-speaker-on" or "chatframe-button-icon-speaker-off")
+    soundPlate.lit = enabled
+    soundPlate.idle = Style.OFF
+    soundPlate.Strike:SetShown(not enabled)
+    soundPlate:Paint()
 end
 
 local function Search(text, keepScroll)
@@ -57,94 +56,90 @@ local function Search(text, keepScroll)
         favorites[#favorites + 1] = entry
     end
     list.SetEntries(favorites, keepScroll)
+    return #favorites
 end
 
-local function ChannelTooltip(button)
-    local channel = button.channel
-    GameTooltip:SetOwner(button, "ANCHOR_TOP")
-    GameTooltip:SetText(CHANNEL_LABEL[channel], 1, 1, 1)
-    if channel == "SELF" then
-        GameTooltip:AddLine(L["Play the line for yourself."], nil, nil, nil, true)
-    else
-        GameTooltip:AddLine(L["Send the line to %s chat. Everyone there with the addon hears it."]:format(
-            CHANNEL_LABEL[channel]), nil, nil, nil, true)
-    end
+local function ChannelTooltip(plate)
+    local channel = plate.channel
+    local what = channel == "SELF" and L["Play the line for yourself."]
+        or L["Send the line to %s chat. Everyone there with the addon hears it."]:format(CHANNEL_LABEL[channel])
     local closed = Voice.ChannelClosed(channel)
-    if closed then
-        GameTooltip:AddLine(closed, RED_FONT_COLOR:GetRGB())
-    end
-    GameTooltip:Show()
+    Style.Tooltip(plate, "ANCHOR_TOP", CHANNEL_LABEL[channel], what, closed and { closed, Style.OFF[1],
+        Style.OFF[2], Style.OFF[3] })
 end
 
 local function BuildChannels(pane)
     local strip = CreateFrame("Frame", nil, pane)
     strip:SetPoint("TOPLEFT")
     strip:SetPoint("TOPRIGHT")
-    strip:SetHeight(STRIP_HEIGHT)
+    strip:SetHeight(PLATE_HEIGHT)
     local count = #Voice.CHANNELS
     -- Equal shares of the strip's width, set once the strip knows its width.
     strip:SetScript("OnSizeChanged", function(_, width)
-        local share = (width - STRIP_GAP * (count - 1)) / count
-        for _, button in pairs(channelButtons) do
-            button:SetWidth(share)
+        local share = math.floor((width - GAP * (count - 1)) / count)
+        for _, plate in pairs(channelPlates) do
+            plate:SetWidth(share)
         end
     end)
     local previous
     for _, channel in ipairs(Voice.CHANNELS) do
-        local button = CreateFrame("Button", nil, strip)
-        button.channel = channel
-        button:SetHeight(STRIP_HEIGHT)
+        local plate = Style.Plate(strip, 10, PLATE_HEIGHT)
+        plate.channel = channel
+        Style.Label(plate, CHANNEL_LABEL[channel])
         if previous then
-            button:SetPoint("LEFT", previous, "RIGHT", STRIP_GAP, 0)
+            plate:SetPoint("LEFT", previous, "RIGHT", GAP, 0)
         else
-            button:SetPoint("LEFT")
+            plate:SetPoint("LEFT")
         end
-        button.Selected = button:CreateTexture(nil, "BACKGROUND")
-        button.Selected:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
-        button.Selected:SetBlendMode("ADD")
-        button.Selected:SetAllPoints()
-        button:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-        button.Text = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        button.Text:SetPoint("CENTER")
-        button.Text:SetText(CHANNEL_LABEL[channel])
-        button:SetScript("OnClick", function()
+        plate:SetScript("OnClick", function()
             FFFVoicePackDB.channel = channel
             UpdateChannels()
         end)
-        button:SetScript("OnEnter", ChannelTooltip)
-        button:SetScript("OnLeave", GameTooltip_Hide)
-        channelButtons[channel] = button
-        previous = button
+        plate:HookScript("OnEnter", ChannelTooltip)
+        plate:HookScript("OnLeave", GameTooltip_Hide)
+        channelPlates[channel] = plate
+        previous = plate
     end
     return strip
 end
 
-local function BuildSoundButton(corner)
-    soundButton = CreateFrame("Button", nil, corner)
-    soundButton:SetSize(20, 20)
-    soundButton:SetPoint("RIGHT")
-    soundButton:SetHighlightAtlas("chatframe-button-highlight", "ADD")
-    soundButton:SetScript("OnClick", function(self)
+local function SoundTooltip(plate)
+    local enabled = Voice.IsEnabled()
+    Style.Tooltip(plate, "ANCHOR_RIGHT", enabled and L["Sound on"] or L["Sound off"],
+        enabled and L["Lines play and can be sent. Click to turn off."]
+        or L["No line plays or is sent, including ones others send. Click to turn on."])
+end
+
+local function BuildSoundPlate(corner)
+    soundPlate = Style.Plate(corner, PLATE_HEIGHT)
+    soundPlate:SetPoint("RIGHT")
+    Style.Glyph(soundPlate, "voice.png", 11)
+    soundPlate.Strike = soundPlate:CreateTexture(nil, "OVERLAY", nil, 2)
+    soundPlate.Strike:SetColorTexture(1, 1, 1)
+    soundPlate.Strike:SetVertexColor(unpack(STRIKE))
+    soundPlate.Strike:SetSize(15, 2)
+    soundPlate.Strike:SetPoint("CENTER")
+    soundPlate.Strike:SetRotation(math.rad(-45))
+    soundPlate:SetScript("OnClick", function(self)
         Voice.SetEnabled(not Voice.IsEnabled())
         UpdateSound()
         ns.ChatButton.Update()
-        self:GetScript("OnEnter")(self)
+        SoundTooltip(self)
     end)
-    soundButton:SetScript("OnEnter", function(self)
-        local enabled = Voice.IsEnabled()
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(enabled and L["Sound on"] or L["Sound off"], 1, 1, 1)
-        GameTooltip:AddLine(enabled and L["Lines play and can be sent. Click to turn off."]
-            or L["No line plays or is sent, including ones others send. Click to turn on."], nil, nil, nil, true)
-        GameTooltip:Show()
+    soundPlate:HookScript("OnEnter", function(self)
+        self.Strike:SetVertexColor(unpack(STRIKE_LIT))
+        SoundTooltip(self)
     end)
-    soundButton:SetScript("OnLeave", GameTooltip_Hide)
+    soundPlate:HookScript("OnLeave", function(self)
+        self.Strike:SetVertexColor(unpack(STRIKE))
+        GameTooltip:Hide()
+    end)
 end
 
 local handlers = {
-    codeWidth = 26,
+    codeWidth = 28,
     action = {
-        atlas = "common-icon-sound",
+        glyph = "play.png",
         tip = L["Listen for yourself"],
         click = function(entry)
             ShowError(Voice.Send(entry.id, "SELF"))
@@ -153,7 +148,7 @@ local handlers = {
     init = function(row, entry)
         row.Code:SetText(format("%03d", entry.id))
         row.Text:SetText(entry.text)
-        row.Star:SetShown(FFFVoicePackDB.favorites[entry.id] ~= nil)
+        row.favorite = FFFVoicePackDB.favorites[entry.id] == true
     end,
     click = function(entry, mouseButton)
         if mouseButton == "RightButton" then
@@ -165,24 +160,26 @@ local handlers = {
     end,
     tooltip = function(entry)
         local channel = FFFVoicePackDB.channel
-        GameTooltip:SetText("#" .. Voice.Code(entry.id), NORMAL_FONT_COLOR:GetRGB())
+        GameTooltip:SetText("#" .. Voice.Code(entry.id), unpack(Style.GOLD))
         GameTooltip:AddLine(entry.text, 1, 1, 1, true)
         GameTooltip:AddLine(channel == "SELF" and L["Click: play for yourself"]
-            or L["Click: send to %s"]:format(CHANNEL_LABEL[channel]), GREEN_FONT_COLOR:GetRGB())
-        GameTooltip:AddLine(L["Right-click: favourite"], GREEN_FONT_COLOR:GetRGB())
+            or L["Click: send to %s"]:format(CHANNEL_LABEL[channel]), unpack(Style.TAN))
+        GameTooltip:AddLine(L["Right-click: favourite"], unpack(Style.DIM))
     end,
 }
 
-function VoiceTab.Build(pane, corner)
+-- Builds the tab into pane, its switch into corner (right end of the tab row). The menu puts the search box
+-- the returned top below the pane's top; the list starts under it.
+function VoiceTab.Build(pane, corner, search)
     for id, text in pairs(ns.Lines) do
         entries[#entries + 1] = { id = id, text = text, search = format("%03d %s", id, text:lower()) }
     end
     table.sort(entries, function(a, b) return a.id < b.id end)
 
-    BuildSoundButton(corner)
-    local strip = BuildChannels(pane)
+    BuildSoundPlate(corner)
+    BuildChannels(pane)
     list = ns.CreateList(pane, handlers)
-    list:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, -6)
+    list:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -6)
     list:SetPoint("BOTTOMRIGHT")
 
     -- Group and guild changes grey out or light up channels while the tab shows.
@@ -195,5 +192,5 @@ function VoiceTab.Build(pane, corner)
     pane:SetScript("OnHide", pane.UnregisterAllEvents)
     pane:SetScript("OnEvent", UpdateChannels)
 
-    return { Search = Search, UseFirst = list.UseFirst }
+    return { Search = Search, UseFirst = list.UseFirst, top = PLATE_HEIGHT + 6 }
 end

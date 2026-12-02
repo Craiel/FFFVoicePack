@@ -3,12 +3,14 @@
 local _, ns = ...
 -- luacheck: globals FFFVoicePackDB
 
-local L, Emotes = ns.L, ns.Emotes
+local L, Emotes, Style = ns.L, ns.Emotes, ns.Style
+
+local PLATE_HEIGHT = 18
 
 local EmoteTab = {}
 ns.EmoteTab = EmoteTab
 
-local list
+local list, filterPlate
 local query = ""
 
 local function Search(text, keepScroll)
@@ -25,36 +27,39 @@ local function Search(text, keepScroll)
         favorites[#favorites + 1] = emote
     end
     list.SetEntries(favorites, keepScroll)
+    return #favorites
 end
 
-local function BuildFilter(corner)
-    local filter = CreateFrame("CheckButton", nil, corner, "UICheckButtonTemplate")
-    filter:SetSize(22, 22)
-    filter.Text:SetFontObject("GameFontNormalSmall")
-    filter.Text:SetText(L["Voice emotes only"])
-    -- The label sits left of the box, so the pair ends at the menu's right edge.
-    filter.Text:ClearAllPoints()
-    filter.Text:SetPoint("RIGHT", filter, "LEFT", -2, 1)
-    filter:SetPoint("RIGHT")
-    filter:SetScript("OnShow", function(self) self:SetChecked(FFFVoicePackDB.speakingOnly) end)
-    filter:SetScript("OnClick", function(self)
-        FFFVoicePackDB.speakingOnly = self:GetChecked()
-        Search(query)
+local function UpdateFilter()
+    filterPlate.lit = FFFVoicePackDB.speakingOnly
+    filterPlate:Paint()
+end
+
+local function FilterTooltip(plate)
+    Style.Tooltip(plate, "ANCHOR_RIGHT", L["Voice emotes only"], L["Show only emotes your character speaks."])
+end
+
+local function BuildFilter(corner, research)
+    filterPlate = Style.Plate(corner, PLATE_HEIGHT)
+    filterPlate:SetPoint("RIGHT")
+    filterPlate.idle = Style.DIM
+    Style.Glyph(filterPlate, "filter.png", 10)
+    filterPlate:SetScript("OnClick", function(self)
+        FFFVoicePackDB.speakingOnly = not FFFVoicePackDB.speakingOnly
+        UpdateFilter()
+        research()
+        FilterTooltip(self)
     end)
-    filter:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GameTooltip:SetText(L["Show only emotes your character speaks."], 1, 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    filter:SetScript("OnLeave", GameTooltip_Hide)
+    filterPlate:HookScript("OnEnter", FilterTooltip)
+    filterPlate:HookScript("OnLeave", GameTooltip_Hide)
 end
 
 local handlers = {
+    badge = "voice.png",
     init = function(row, emote)
         row.Text:SetText(emote.command)
-        row.Action:SetAtlas("common-icon-sound")
         row.Action:SetShown(emote.speaks == true)
-        row.Star:SetShown(FFFVoicePackDB.emoteFavorites[emote.token] ~= nil)
+        row.favorite = FFFVoicePackDB.emoteFavorites[emote.token] == true
     end,
     click = function(emote, mouseButton)
         if mouseButton == "RightButton" then
@@ -65,18 +70,22 @@ local handlers = {
         end
     end,
     tooltip = function(emote)
-        GameTooltip:SetText(emote.command, NORMAL_FONT_COLOR:GetRGB())
+        GameTooltip:SetText(emote.command, unpack(Style.GOLD))
         if emote.speaks then
             GameTooltip:AddLine(L["Speaks"], 1, 1, 1)
         end
-        GameTooltip:AddLine(L["Click: perform"], GREEN_FONT_COLOR:GetRGB())
-        GameTooltip:AddLine(L["Right-click: favourite"], GREEN_FONT_COLOR:GetRGB())
+        GameTooltip:AddLine(L["Click: perform"], unpack(Style.TAN))
+        GameTooltip:AddLine(L["Right-click: favourite"], unpack(Style.DIM))
     end,
 }
 
-function EmoteTab.Build(pane, corner)
-    BuildFilter(corner)
+-- Builds the tab into pane, its switch into corner (right end of the tab row). The list starts under the
+-- search box; research runs the menu's search again.
+function EmoteTab.Build(pane, corner, search, research)
+    BuildFilter(corner, research)
     list = ns.CreateList(pane, handlers)
-    list:SetAllPoints()
-    return { Search = Search, UseFirst = list.UseFirst }
+    list:SetPoint("TOPLEFT", search, "BOTTOMLEFT", 0, -6)
+    list:SetPoint("BOTTOMRIGHT")
+    pane:SetScript("OnShow", UpdateFilter)
+    return { Search = Search, UseFirst = list.UseFirst, top = 0 }
 end

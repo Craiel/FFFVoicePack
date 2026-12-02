@@ -2,18 +2,34 @@
 -- icon or button, and a star for favourites. What a line holds and does comes from the tab.
 local _, ns = ...
 
-local ROW_HEIGHT = 20
-local ICON_SIZE = 14
-local CODE_GAP = 4
+local Style = ns.Style
+
+local ROW_HEIGHT = 22
+local GLYPH = 11
+local HOVER_ALPHA = 0.08
+
+ns.LIST_ROW_HEIGHT = ROW_HEIGHT
+
+local function TextColor(row)
+    return row:IsMouseOver() and Style.GOLD or (row.favorite and Style.TAN or Style.TEXT)
+end
 
 local function OnRowClick(row, mouseButton)
     row.handlers.click(row:GetElementData(), mouseButton)
 end
 
 local function OnRowEnter(row)
+    row.Hover:Show()
+    row.Text:SetTextColor(unpack(Style.GOLD))
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     row.handlers.tooltip(row:GetElementData())
     GameTooltip:Show()
+end
+
+local function OnRowLeave(row)
+    row.Hover:Hide()
+    row.Text:SetTextColor(unpack(TextColor(row)))
+    GameTooltip:Hide()
 end
 
 local function OnActionClick(button)
@@ -22,9 +38,23 @@ local function OnActionClick(button)
 end
 
 local function OnActionEnter(button)
-    GameTooltip:SetOwner(button, "ANCHOR_RIGHT")
-    GameTooltip:SetText(button:GetParent().handlers.action.tip, 1, 1, 1)
-    GameTooltip:Show()
+    button:GetParent().Hover:Show()
+    button.Glyph:SetVertexColor(unpack(Style.GOLD))
+    Style.Tooltip(button, "ANCHOR_RIGHT", button:GetParent().handlers.action.tip)
+end
+
+local function OnActionLeave(button)
+    local row = button:GetParent()
+    row.Hover:SetShown(row:IsMouseOver())
+    button.Glyph:SetVertexColor(unpack(Style.DIM))
+    GameTooltip:Hide()
+end
+
+local function Glyph(parent, file)
+    local glyph = parent:CreateTexture(nil, "OVERLAY")
+    glyph:SetTexture(Style.MEDIA .. file)
+    glyph:SetSize(GLYPH, GLYPH)
+    return glyph
 end
 
 local function BuildRow(row, handlers)
@@ -33,53 +63,59 @@ local function BuildRow(row, handlers)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row:SetScript("OnClick", OnRowClick)
     row:SetScript("OnEnter", OnRowEnter)
-    row:SetScript("OnLeave", GameTooltip_Hide)
-    row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    row:SetScript("OnLeave", OnRowLeave)
 
-    row.Star = row:CreateTexture(nil, "OVERLAY")
-    row.Star:SetAtlas("auctionhouse-icon-favorite")
-    row.Star:SetSize(ICON_SIZE, ICON_SIZE)
-    row.Star:SetPoint("RIGHT", -4, 0)
+    row.Hover = row:CreateTexture(nil, "BACKGROUND")
+    row.Hover:SetAllPoints()
+    row.Hover:SetColorTexture(1, 1, 1, HOVER_ALPHA)
+    row.Hover:Hide()
+
+    row.Star = Glyph(row, "star.png")
+    row.Star:SetVertexColor(unpack(Style.GOLD))
+    row.Star:SetPoint("RIGHT", -6, 0)
 
     -- A button on lines that have an action of their own, else an icon that only marks the line.
     if handlers.action then
         row.Action = CreateFrame("Button", nil, row)
-        row.Action:SetSize(ICON_SIZE + 4, ICON_SIZE + 4)
-        row.Action:SetNormalAtlas(handlers.action.atlas)
-        row.Action:SetHighlightAtlas(handlers.action.atlas, "ADD")
+        row.Action:SetSize(GLYPH + 8, GLYPH + 8)
+        row.Action.Glyph = Glyph(row.Action, handlers.action.glyph)
+        row.Action.Glyph:SetPoint("CENTER")
+        row.Action.Glyph:SetVertexColor(unpack(Style.DIM))
         row.Action:SetScript("OnClick", OnActionClick)
         row.Action:SetScript("OnEnter", OnActionEnter)
-        row.Action:SetScript("OnLeave", GameTooltip_Hide)
+        row.Action:SetScript("OnLeave", OnActionLeave)
         row.Action:SetPoint("RIGHT", row.Star, "LEFT", -4, 0)
     else
-        row.Action = row:CreateTexture(nil, "OVERLAY")
-        row.Action:SetSize(ICON_SIZE, ICON_SIZE)
-        row.Action:SetPoint("RIGHT", row.Star, "LEFT", -6, 0)
+        row.Action = Glyph(row, handlers.badge)
+        row.Action:SetVertexColor(unpack(Style.TAN))
+        row.Action:SetPoint("RIGHT", row.Star, "LEFT", -8, 0)
     end
 
-    row.Code = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    row.Code:SetPoint("LEFT", 6, 0)
+    row.Code = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    row.Code:SetTextColor(unpack(Style.DIM))
+    row.Code:SetPoint("LEFT", 8, 0)
     row.Code:SetWidth(handlers.codeWidth or 0.1)
     row.Code:SetJustifyH("LEFT")
 
-    row.Text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    row.Text:SetPoint("LEFT", row.Code, "RIGHT", handlers.codeWidth and CODE_GAP or 0, 0)
-    row.Text:SetPoint("RIGHT", row.Action, "LEFT", -4, 0)
+    row.Text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    row.Text:SetPoint("LEFT", row.Code, "RIGHT", handlers.codeWidth and 6 or 0, 0)
+    row.Text:SetPoint("RIGHT", row.Action, "LEFT", -6, 0)
     row.Text:SetJustifyH("LEFT")
     row.Text:SetWordWrap(false)
 end
 
--- handlers: init(row, entry) fills a row; click(entry, mouseButton); tooltip(entry) adds GameTooltip lines;
--- codeWidth for a column of codes before the text; action = { atlas, tip, click(entry) } for a button per line.
+-- handlers: init(row, entry) fills a row and sets row.favorite; click(entry, mouseButton); tooltip(entry) fills
+-- GameTooltip; codeWidth for a column of codes before the text; action = { glyph, tip, click(entry) } for a
+-- button per line, or badge = a glyph a line may show.
 function ns.CreateList(parent, handlers)
     local list = CreateFrame("Frame", nil, parent)
 
     list.ScrollBox = CreateFrame("Frame", nil, list, "WowScrollBoxList")
     list.ScrollBox:SetPoint("TOPLEFT")
-    list.ScrollBox:SetPoint("BOTTOMRIGHT", -14, 0)
+    list.ScrollBox:SetPoint("BOTTOMRIGHT", -12, 0)
     list.ScrollBar = CreateFrame("EventFrame", nil, list, "MinimalScrollBar")
-    list.ScrollBar:SetPoint("TOPLEFT", list.ScrollBox, "TOPRIGHT", 4, -2)
-    list.ScrollBar:SetPoint("BOTTOMLEFT", list.ScrollBox, "BOTTOMRIGHT", 4, 2)
+    list.ScrollBar:SetPoint("TOPLEFT", list.ScrollBox, "TOPRIGHT", 2, -2)
+    list.ScrollBar:SetPoint("BOTTOMLEFT", list.ScrollBox, "BOTTOMRIGHT", 2, 2)
 
     local view = CreateScrollBoxListLinearView()
     view:SetElementInitializer("Button", function(row, entry)
@@ -87,11 +123,14 @@ function ns.CreateList(parent, handlers)
             BuildRow(row, handlers)
         end
         handlers.init(row, entry)
+        row.Star:SetShown(row.favorite)
+        row.Text:SetTextColor(unpack(TextColor(row)))
     end)
     view:SetElementExtent(ROW_HEIGHT)
     ScrollUtil.InitScrollBoxListWithScrollBar(list.ScrollBox, list.ScrollBar, view)
 
-    list.Empty = list:CreateFontString(nil, "OVERLAY", "GameFontDisable")
+    list.Empty = list:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    list.Empty:SetTextColor(unpack(Style.DIM))
     list.Empty:SetPoint("TOP", 0, -12)
     list.Empty:SetText(ns.L["No matches"])
 

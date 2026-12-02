@@ -1,15 +1,21 @@
--- The pop-up beside the chat: a tab for the voice pack and one for emotes, a search over the shown tab, and its
--- list. It is drawn like the game's own chat menu, so it reads as part of the chat.
+-- The menu the chat button opens: a tab for the voice pack and one for emotes, the shown tab's switch and match
+-- count, a search over the shown tab, and its list. It opens next to the button, so it never covers the chat.
 local _, ns = ...
 -- luacheck: globals FFFVoicePackDB
 
-local L = ns.L
+local L, Style = ns.L, ns.Style
 
-local WIDTH, HEIGHT = 380, 460
+local WIDTH = 320
+local ROWS = 14
+local INSET = 8
+local BOTTOM = 12
+local PLATE_HEIGHT = 18
+local SEARCH_HEIGHT = 22
+local GAP = 6
 -- The game's menu art reaches past the frame on each side.
 local ART_X, ART_Y = 10, 3
-local INSET = 8
-local GAP = 12
+-- Room between the button and the menu.
+local DISTANCE = 8
 
 local Menu = {}
 ns.Menu = Menu
@@ -21,35 +27,39 @@ local TAB_LABEL = { voice = L["Voice pack"], emotes = L["Emotes"] }
 local TAB_MODULE = { voice = ns.VoiceTab, emotes = ns.EmoteTab }
 
 local function ShownTab()
-    return tabs[FFFVoicePackDB.tab] or tabs.voice
+    return tabs[FFFVoicePackDB.tab]
 end
 
 local function Search()
-    ShownTab().Search(frame.Search:GetText():lower())
+    frame.Count:SetText(ShownTab().Search(frame.Search:GetText():lower()))
 end
 
 local function ShowTab(key)
     key = tabs[key] and key or "voice"
     FFFVoicePackDB.tab = key
     for tabKey, tab in pairs(tabs) do
-        tab.button:SetSelected(tabKey == key)
+        tab.plate.lit = tabKey == key
+        tab.plate:Paint()
         tab.pane:SetShown(tabKey == key)
     end
+    local pane, top = tabs[key].pane, tabs[key].top
+    frame.SearchField:ClearAllPoints()
+    frame.SearchField:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -top)
+    frame.SearchField:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, -top)
     frame.Search:SetText("")
     Search()
 end
 
--- Opens beside the button, over the chat, and grows away from the screen edge the button is nearer.
+-- Opens above the button when it is in the lower half of the screen, else below, and lines up with the side of
+-- the button that faces the middle of the screen.
 local function Place()
     frame:ClearAllPoints()
     local x, y = anchor:GetCenter()
-    local right = x and x > UIParent:GetWidth() / 2
-    local top = y and y > UIParent:GetHeight() / 2
-    local vertical = top and "TOP" or "BOTTOM"
-    if right then
-        frame:SetPoint(vertical .. "RIGHT", anchor, vertical .. "LEFT", -GAP, 0)
+    local side = x > UIParent:GetWidth() / 2 and "RIGHT" or "LEFT"
+    if y > UIParent:GetHeight() / 2 then
+        frame:SetPoint("TOP" .. side, anchor, "BOTTOM" .. side, 0, -DISTANCE)
     else
-        frame:SetPoint(vertical .. "LEFT", anchor, vertical .. "RIGHT", GAP, 0)
+        frame:SetPoint("BOTTOM" .. side, anchor, "TOP" .. side, 0, DISTANCE)
     end
 end
 
@@ -60,66 +70,143 @@ local function OnGlobalMouseDown()
     end
 end
 
-local function AddTab(key, previous)
-    local button = CreateFrame("Button", nil, frame, "MinimalTabTemplate")
-    button.Text:SetText(TAB_LABEL[key])
-    button:SetWidth(button.Text:GetStringWidth() + 40)
-    if previous then
-        button:SetPoint("LEFT", previous, "RIGHT", 2, 0)
-    else
-        button:SetPoint("TOPLEFT", INSET, 0)
+local function BuildSearch()
+    local field = CreateFrame("Frame", nil, frame)
+    field:SetHeight(SEARCH_HEIGHT)
+    field.box = Style.Box(field, true)
+    frame.SearchField = field
+
+    local search = CreateFrame("EditBox", nil, field)
+    search:SetAllPoints()
+    search:SetAutoFocus(false)
+    search:SetFontObject("GameFontHighlight")
+    search:SetTextInsets(8, 22, 0, 0)
+    frame.Search = search
+
+    local placeholder = field:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    placeholder:SetPoint("LEFT", 9, 0)
+    placeholder:SetTextColor(unpack(Style.DIM))
+    placeholder:SetText(SEARCH)
+
+    -- An x that empties the field, drawn as two crossed lines.
+    local clear = CreateFrame("Button", nil, field)
+    clear:SetSize(16, 16)
+    clear:SetPoint("RIGHT", -4, 0)
+    clear:SetFrameLevel(search:GetFrameLevel() + 2)
+    clear:Hide()
+    local lines = {}
+    for _, degrees in ipairs({ 45, -45 }) do
+        local line = clear:CreateTexture(nil, "OVERLAY")
+        line:SetColorTexture(1, 1, 1)
+        line:SetSize(10, 1.5)
+        line:SetPoint("CENTER")
+        line:SetRotation(math.rad(degrees))
+        lines[#lines + 1] = line
     end
-    button:SetScript("OnClick", function() ShowTab(key) end)
+    local function PaintClear(color)
+        for _, line in ipairs(lines) do
+            line:SetVertexColor(unpack(color))
+        end
+    end
+    PaintClear(Style.DIM)
+    clear:SetScript("OnEnter", function() PaintClear(Style.GOLD) end)
+    clear:SetScript("OnLeave", function() PaintClear(Style.DIM) end)
+    clear:SetScript("OnClick", function()
+        search:SetText("")
+        search:ClearFocus()
+    end)
+
+    search:SetScript("OnTextChanged", function(self)
+        local empty = self:GetText() == ""
+        placeholder:SetShown(empty)
+        clear:SetShown(not empty)
+        Search()
+    end)
+    search:SetScript("OnEditFocusGained", function() Style.Glow(field.box, true) end)
+    search:SetScript("OnEditFocusLost", function() Style.Glow(field.box, false) end)
+    -- Enter uses the top match: type "dance", press Enter.
+    search:SetScript("OnEnterPressed", function(self)
+        self:ClearFocus()
+        ShownTab().UseFirst()
+    end)
+    -- Escape empties the field first, then closes the menu.
+    search:SetScript("OnEscapePressed", function(self)
+        if self:GetText() ~= "" then
+            self:SetText("")
+        else
+            self:ClearFocus()
+            frame:Hide()
+        end
+    end)
+end
+
+local function AddTab(key, previous)
+    local plate = Style.Plate(frame, 10, PLATE_HEIGHT)
+    Style.Label(plate, TAB_LABEL[key])
+    if previous then
+        plate:SetPoint("LEFT", previous, "RIGHT", 4, 0)
+    else
+        plate:SetPoint("TOPLEFT", INSET, -INSET)
+    end
+    plate:SetScript("OnClick", function() ShowTab(key) end)
 
     local pane = CreateFrame("Frame", nil, frame)
-    pane:SetPoint("TOPLEFT", frame.Search, "BOTTOMLEFT", -6, -6)
-    pane:SetPoint("BOTTOMRIGHT", -INSET, INSET)
+    pane:SetPoint("TOPLEFT", INSET, -(INSET + PLATE_HEIGHT + GAP))
+    pane:SetPoint("BOTTOMRIGHT", -INSET, BOTTOM)
     -- The tab's own switch sits at the right end of the tab row.
     local corner = CreateFrame("Frame", nil, pane)
-    corner:SetSize(1, 1)
-    corner:SetPoint("RIGHT", frame, "TOPRIGHT", -INSET, -button:GetHeight() / 2)
+    corner:SetSize(1, PLATE_HEIGHT)
+    corner:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -INSET, -INSET)
 
-    local tab = TAB_MODULE[key].Build(pane, corner)
-    tab.button, tab.pane = button, pane
+    local tab = TAB_MODULE[key].Build(pane, corner, frame.SearchField, Search)
+    tab.plate, tab.pane = plate, pane
     tabs[key] = tab
-    return button
+    return plate
 end
 
 local function Build()
     frame = CreateFrame("Frame", "FFFVoicePackMenu", UIParent)
-    frame:SetSize(WIDTH, HEIGHT)
     frame:SetFrameStrata("DIALOG")
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
     frame:Hide()
     table.insert(UISpecialFrames, frame:GetName())
 
-    local art = frame:CreateTexture(nil, "BACKGROUND")
+    local art = frame:CreateTexture(nil, "BACKGROUND", nil, -1)
     art:SetAtlas("common-dropdown-bg")
     art:SetPoint("TOPLEFT", -ART_X, ART_Y)
     art:SetPoint("BOTTOMRIGHT", ART_X, -ART_Y)
     art:SetAlpha(0.925)
 
-    frame.Search = CreateFrame("EditBox", nil, frame, "SearchBoxTemplate")
-    frame.Search:SetHeight(20)
-    frame.Search:SetPoint("TOPLEFT", INSET + 6, -44)
-    frame.Search:SetPoint("TOPRIGHT", -INSET, -44)
-    frame.Search:HookScript("OnTextChanged", Search)
-    -- Enter uses the top match: type "dance", press Enter.
-    frame.Search:HookScript("OnEnterPressed", function() ShownTab().UseFirst() end)
-
+    BuildSearch()
     local previous
     for _, key in ipairs(TAB_ORDER) do
         previous = AddTab(key, previous)
     end
 
+    -- Every tab gets the same height, so the menu does not jump when switching.
+    local tallest = 0
+    for _, tab in pairs(tabs) do
+        tallest = math.max(tallest, tab.top)
+    end
+    frame:SetSize(WIDTH, INSET + PLATE_HEIGHT + GAP + tallest + SEARCH_HEIGHT + GAP
+        + ROWS * ns.LIST_ROW_HEIGHT + BOTTOM)
+
+    frame.Count = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    frame.Count:SetTextColor(unpack(Style.DIM))
+    frame.Count:SetPoint("RIGHT", frame, "TOPRIGHT", -(INSET + PLATE_HEIGHT + GAP), -(INSET + PLATE_HEIGHT / 2))
+
     frame:SetScript("OnShow", function()
         frame:RegisterEvent("GLOBAL_MOUSE_DOWN")
+        anchor.lit = true
+        anchor:Paint()
         ShowTab(FFFVoicePackDB.tab)
     end)
     frame:SetScript("OnHide", function()
         frame:UnregisterEvent("GLOBAL_MOUSE_DOWN")
         frame.Search:ClearFocus()
+        anchor.lit = false
+        anchor:Paint()
     end)
     frame:SetScript("OnEvent", OnGlobalMouseDown)
 end
@@ -144,7 +231,7 @@ function Menu.Toggle(key)
     end
 end
 
--- The button the menu opens beside.
+-- The plate button the menu opens from; it stays lit while the menu is open.
 function Menu.SetAnchor(button)
     anchor = button
 end

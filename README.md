@@ -12,19 +12,19 @@ Copy the `FFFVoicePack` folder into `World of Warcraft\_forever_\Interface\AddOn
 
 ## Usage
 
-Click the speaker button in the chat window's column of buttons, above the chat menu button. The menu opens beside the chat. The addon menu on the minimap and `/vp` open it too.
+Click the smiley button at the top right edge of the chat window. The menu opens from it, next to the chat. The addon menu on the minimap and `/vp` open it too.
 
 **Voice pack tab**
 
 - Pick where a click sends a line: **Me** (only you hear it), **Say**, **Party**, **Raid** or **Guild**. A channel is grey when you are not in a group, raid or guild.
 - **Click** a line to send it. **Right-click** stars it as a favourite. Favourites are listed first.
-- The speaker at the end of a line plays it for you only.
-- The speaker at the top right turns the addon off and on. When it is off, nothing plays or is sent, including lines from other players. The chat button shows the speaker crossed out.
+- The play arrow at the end of a line plays it for you only.
+- The speaker at the top right turns the addon off and on. When it is off, nothing plays or is sent, including lines from other players, and the chat button turns grey.
 
 **Emotes tab**
 
 - **Click** an emote to perform it. **Right-click** stars it as a favourite.
-- A speaker marks the emotes your character speaks. **Voice emotes only** lists just those.
+- A speaker marks the emotes your character speaks. The filter at the top right lists just those.
 
 In both tabs, type in the search box to filter, and press **Enter** to use the top match.
 
