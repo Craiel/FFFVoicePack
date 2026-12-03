@@ -2,7 +2,7 @@
 ## Title: FFF VoicePack
 ## Notes: The Fabulous Furry Freakbrothers VoicePack and the game's emotes, a click away beside the chat
 ## Author: Raika
-## Version: 4.2.1
+## Version: 4.2.2
 ## SavedVariables: FFFVoicePackDB
 ## IconTexture: Interface\AddOns\FFFVoicePack\Images\icon
 ## AddonCompartmentFunc: FFFVoicePack_OnAddonCompartmentClick

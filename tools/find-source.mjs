@@ -1,23 +1,25 @@
-// Finds a better-quality source for a voice clip and cuts the same line from it.
-// Searches YouTube (yt-dlp), downloads the best audio of each result, and finds where the old clip sits in it by
-// normalised cross-correlation on the speech band (300-3400 Hz at 8 kHz), which both copies share. The best match is
-// cut from the full-quality source, with a short margin, to <out>/fff<id>.wav, and its score and bandwidth printed.
-// The clip is also tried at PAL speed (25/23.976 faster or slower), as TV and DVD rips often run.
-// A score near 1 is the same recording; below about 0.5 it is usually another take or no match. Listen before using.
-// Needs ffmpeg and yt-dlp on PATH. Run from the addon folder:
-//   node tools/find-source.mjs <id> "<search words>" <out dir> [results=5]
+// Finds a better-quality copy of a voice clip on myinstants.com and cuts the same line from it.
+// Downloads the sounds a myinstants search lists (or one URL or file), and finds where the old clip sits in each by
+// normalised cross-correlation on the speech band (300-3400 Hz at 8 kHz), which every copy shares. The clip is also
+// tried at PAL speed (25/23.976 faster or slower), as TV and DVD rips often run.
+// A score near 1 is the same recording; below MATCH it is another take or no match. Of the matches, the one with the
+// widest bandwidth is cut, with a short margin, to <out>/fff<id>.wav. Listen before using it.
+// Needs ffmpeg on PATH. Run from the addon folder:
+//   node tools/find-source.mjs <id> "<search words>" <out dir> [results=8]
 //   node tools/find-source.mjs <id> <url-or-file> <out dir>
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { promisify } from "node:util";
 
 const run = promisify(execFile);
 const RATE = 8000;
 const BAND = "highpass=f=300:poles=2,lowpass=f=3400:poles=2";
 const MARGIN = 0.08;            // seconds kept before and after the matched line
-const MAX_SOURCE = 900;         // seconds; longer search results are skipped
+const MATCH = 0.5;              // lowest score taken as the same recording
 const SPEEDS = [1, 25 / 23.976, 23.976 / 25];
+const SITE = "https://www.myinstants.com";
+const AGENT = { "User-Agent": "Mozilla/5.0" };
 
 // speed > 1 plays the file faster (and higher), as a PAL rip of a film does.
 async function decode(file, speed = 1) {
@@ -89,8 +91,9 @@ function locate(clip, source) {
 // Highest band (kHz) whose energy is within 30 dB of the whole cut.
 async function bandwidth(file) {
     const level = async (filter) => {
+        // At 44.1 kHz a band above the file's own Nyquist is empty rather than folded back.
         const { stderr } = await run("ffmpeg", ["-hide_banner", "-nostats", "-i", file, "-af",
-            filter ? `${filter},volumedetect` : "volumedetect", "-f", "null", "-"]);
+            `aresample=44100,${filter ? `${filter},` : ""}volumedetect`, "-f", "null", "-"]);
         return Number(stderr.match(/mean_volume: (\S+)/)[1]);
     };
     const whole = await level("");
@@ -101,17 +104,47 @@ async function bandwidth(file) {
     return top;
 }
 
-async function sources(query, dir, count) {
-    const target = /^https?:|^ytsearch/.test(query) ? query : `ytsearch${count}:${query}`;
-    if (existsSync(query)) return [query];
-    // IPv4 only: over IPv6 the connection to YouTube hangs instead of failing over.
-    await run("yt-dlp", ["-q", "--no-warnings", "--force-ipv4", "--no-playlist", "-f", "bestaudio", "--match-filter",
-        `duration<${MAX_SOURCE}`, "-o", join(dir, "%(id)s.%(ext)s"), target], { maxBuffer: 1 << 24 })
-        .catch((error) => console.error(`yt-dlp: ${error.message.split("\n").slice(-2).join(" ")}`));
-    return readdirSync(dir).filter((name) => !name.endsWith(".part")).map((name) => join(dir, name));
+async function download(url, dir) {
+    const file = join(dir, basename(new URL(url).pathname));
+    if (!existsSync(file)) {
+        const response = await fetch(url, { headers: AGENT });
+        if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+        writeFileSync(file, Buffer.from(await response.arrayBuffer()));
+    }
+    return file;
 }
 
-const [id, query, out, count = "5"] = process.argv.slice(2);
+// The sound URLs of a myinstants search, in the site's order.
+async function search(words, count) {
+    const response = await fetch(`${SITE}/en/search/?name=${encodeURIComponent(words)}`, { headers: AGENT });
+    if (response.status === 404) return [];     // the site answers a search with no results this way
+    if (!response.ok) throw new Error(`search: HTTP ${response.status}`);
+    const urls = [...(await response.text()).matchAll(/play\('(\/media\/sounds\/[^']+\.mp3)'/g)].map((m) => SITE + m[1]);
+    return [...new Set(urls)].slice(0, count);
+}
+
+async function sources(query, dir, count) {
+    if (existsSync(query)) return [query];
+    const urls = /^https?:/.test(query) ? [query] : await search(query, count);
+    const files = [];
+    for (const url of urls) {
+        try {
+            files.push(await download(url, dir));
+        } catch (error) {
+            console.error(error.message);
+        }
+    }
+    return files;
+}
+
+// Zeros on both sides let a source shorter than the clip, or one that cuts the line short, still be placed.
+function padded(samples, room) {
+    const out = new Float32Array(samples.length + 2 * room);
+    out.set(samples, room);
+    return out;
+}
+
+const [id, query, out, count = "8"] = process.argv.slice(2);
 if (!id || !query || !out) {
     console.error('usage: node tools/find-source.mjs <id> "<search words>|<url>|<file>" <out dir> [results]');
     process.exit(1);
@@ -121,21 +154,40 @@ const downloads = join(out, "src", code);
 mkdirSync(downloads, { recursive: true });
 // A clip that ran at speed is found in the source slowed to 1/speed.
 const clips = await Promise.all(SPEEDS.map((speed) => decode(join("sounds", `${code}.mp3`), 1 / speed)));
-let best = { score: 0 };
+const room = Math.max(...clips.map((clip) => clip.length));
+const matches = [];
 for (const file of await sources(query, downloads, count)) {
-    const source = await decode(file);
-    for (const [i, clip] of clips.entries()) {
-        const match = locate(clip, source);
-        console.log(`${file}: score ${match.score.toFixed(2)} at ${match.offset.toFixed(2)} s, speed ${SPEEDS[i].toFixed(3)}`);
-        if (match.score > best.score) best = { ...match, file, speed: SPEEDS[i], duration: clip.length / RATE };
+    let best = { score: 0 };
+    try {
+        const source = padded(await decode(file), room);
+        for (const [i, clip] of clips.entries()) {
+            const match = locate(clip, source);
+            if (match.score > best.score) {
+                best = { ...match, offset: match.offset - room / RATE, file, speed: SPEEDS[i], duration: clip.length / RATE };
+            }
+        }
+    } catch (error) {
+        console.error(`${file}: ${error.message.split("\n")[0]}`);
+        continue;
     }
+    if (best.score >= MATCH) {
+        best.cut = join(downloads, `${basename(file)}.cut.wav`);
+        const start = Math.max(0, best.offset - MARGIN);
+        await run("ffmpeg", ["-v", "error", "-y", "-ss", start.toFixed(3), "-t", (best.duration + 2 * MARGIN).toFixed(3),
+            "-i", file, "-ac", "1", best.cut]);
+        best.bandwidth = await bandwidth(best.cut);
+        matches.push(best);
+    }
+    console.log(`  ${basename(file)}: score ${best.score.toFixed(2)} speed ${best.speed?.toFixed(3) ?? "-"}` +
+        (best.cut ? `, bandwidth ${best.bandwidth} kHz` : ""));
 }
-if (!best.file) {
-    console.log(`${code}: no source`);
+const old = await bandwidth(join("sounds", `${code}.mp3`));
+matches.sort((a, b) => b.bandwidth - a.bandwidth || b.score - a.score);
+const pick = matches[0];
+if (!pick || pick.bandwidth <= old) {
+    console.log(`${code}: nothing better (now ${old} kHz${pick ? `, best match ${pick.bandwidth} kHz` : ", no match"})`);
     process.exit(1);
 }
 const cut = join(out, `${code}.wav`);
-const start = Math.max(0, best.offset - MARGIN);
-await run("ffmpeg", ["-v", "error", "-y", "-ss", start.toFixed(3), "-t", (best.duration + 2 * MARGIN).toFixed(3), "-i", best.file,
-    "-ac", "1", cut]);
-console.log(`${code}: best ${best.score.toFixed(2)} at speed ${best.speed.toFixed(3)} from ${best.file}, bandwidth ${await bandwidth(cut)} kHz -> ${cut}`);
+await run("cp", ["-f", pick.cut, cut]);
+console.log(`${code}: ${old} -> ${pick.bandwidth} kHz, score ${pick.score.toFixed(2)} from ${basename(pick.file)} -> ${cut}`);
