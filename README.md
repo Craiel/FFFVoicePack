@@ -1,6 +1,6 @@
 # Fabulous Furry Freakbrothers Voice Pack
 
-550 voice clips to play for yourself or send to say, party, raid or guild chat. Everyone in that chat who has the addon hears the clip. The game's emotes sit in the same menu.
+667 voice clips to play for yourself or send to say, party, raid or guild chat. Everyone in that chat who has the addon hears the clip. The game's emotes sit in the same menu.
 
 ![](screenshots/chat.png)
 
