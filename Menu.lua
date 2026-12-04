@@ -8,6 +8,8 @@ local L, Style = ns.L, ns.Style
 local WIDTH = 360
 local ROWS = 14
 local INSET = 8
+-- Room above the tab row; the menu art covers about 5 of it, leaving GAP in view, as between tabs and search.
+local TOP = 11
 local BOTTOM = 12
 local PLATE_HEIGHT = 20
 local SEARCH_HEIGHT = 22
@@ -48,16 +50,46 @@ local function ShowTab(key)
     Search()
 end
 
--- Opens above the button when it is in the lower half of the screen, else below, and lines up with the side of
--- the button that faces the middle of the screen.
+-- Opens where it was shift-dragged to, if it was. Else above the button when that is in the lower half of the
+-- screen, else below, lined up with the side of the button that faces the middle of the screen.
 local function Place()
     frame:ClearAllPoints()
+    local saved = FFFVoicePackDB.menuPosition
+    if saved then
+        frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", saved.x, saved.y)
+        return
+    end
     local x, y = anchor:GetCenter()
     local side = x > UIParent:GetWidth() / 2 and "RIGHT" or "LEFT"
     if y > UIParent:GetHeight() / 2 then
         frame:SetPoint("TOP" .. side, anchor, "BOTTOM" .. side, 0, -DISTANCE)
     else
         frame:SetPoint("BOTTOM" .. side, anchor, "TOP" .. side, 0, DISTANCE)
+    end
+end
+
+-- Shift-drag moves the menu; it then opens where it was left until a shift-right-click puts it back by the button.
+local function OnDragStart(self)
+    if IsShiftKeyDown() then
+        self.moving = true
+        self:StartMoving()
+    end
+end
+
+local function OnDragStop(self)
+    if not self.moving then
+        return
+    end
+    self.moving = nil
+    self:StopMovingOrSizing()
+    FFFVoicePackDB.menuPosition = { x = math.floor(self:GetLeft() + 0.5), y = math.floor(self:GetTop() + 0.5) }
+    Place()
+end
+
+local function OnMouseUp(_, mouseButton)
+    if mouseButton == "RightButton" and IsShiftKeyDown() then
+        FFFVoicePackDB.menuPosition = nil
+        Place()
     end
 end
 
@@ -71,8 +103,8 @@ end
 local function BuildSearch()
     local field = CreateFrame("Frame", nil, frame)
     field:SetHeight(SEARCH_HEIGHT)
-    field:SetPoint("TOPLEFT", INSET, -(INSET + PLATE_HEIGHT + GAP))
-    field:SetPoint("TOPRIGHT", -INSET, -(INSET + PLATE_HEIGHT + GAP))
+    field:SetPoint("TOPLEFT", INSET, -(TOP + PLATE_HEIGHT + GAP))
+    field:SetPoint("TOPRIGHT", -INSET, -(TOP + PLATE_HEIGHT + GAP))
     field.box = Style.Box(field, true)
     frame.SearchField = field
 
@@ -149,7 +181,7 @@ end
 -- A pin at the right end of the tab row; a pinned menu stays open until closed with its button or Escape.
 local function BuildPin()
     local pin = Style.Plate(frame, PLATE_HEIGHT)
-    pin:SetPoint("TOPRIGHT", -INSET, -INSET)
+    pin:SetPoint("TOPRIGHT", -INSET, -TOP)
     pin.idle = Style.DIM
     pin.lit = FFFVoicePackDB.pinned
     Style.Glyph(pin, "pin.png", 12)
@@ -169,7 +201,7 @@ local function AddTab(key, previous)
     if previous then
         plate:SetPoint("LEFT", previous, "RIGHT", PLATE_GAP, 0)
     else
-        plate:SetPoint("TOPLEFT", INSET, -INSET)
+        plate:SetPoint("TOPLEFT", INSET, -TOP)
     end
     plate:SetScript("OnClick", function() ShowTab(key) end)
 
@@ -179,7 +211,7 @@ local function AddTab(key, previous)
     -- The tab's own switch sits at the right end of the tab row, left of the pin.
     local corner = CreateFrame("Frame", nil, pane)
     corner:SetSize(1, PLATE_HEIGHT)
-    corner:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(INSET + PLATE_HEIGHT + PLATE_GAP), -INSET)
+    corner:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(INSET + PLATE_HEIGHT + PLATE_GAP), -TOP)
 
     local tab = TAB_MODULE[key].Build(pane, corner, Search)
     tab.plate, tab.pane = plate, pane
@@ -192,6 +224,12 @@ local function Build()
     frame:SetFrameStrata("DIALOG")
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
+    frame:SetMovable(true)
+    frame:SetDontSavePosition(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", OnDragStart)
+    frame:SetScript("OnDragStop", OnDragStop)
+    frame:SetScript("OnMouseUp", OnMouseUp)
     frame:Hide()
     table.insert(UISpecialFrames, frame:GetName())
 
@@ -213,13 +251,13 @@ local function Build()
     for _, tab in pairs(tabs) do
         tallest = math.max(tallest, tab.top)
     end
-    frame:SetSize(WIDTH, INSET + PLATE_HEIGHT + GAP + SEARCH_HEIGHT + GAP + tallest
+    frame:SetSize(WIDTH, TOP + PLATE_HEIGHT + GAP + SEARCH_HEIGHT + GAP + tallest
         + ROWS * ns.LIST_ROW_HEIGHT + BOTTOM)
 
     frame.Count = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.Count:SetTextColor(unpack(Style.DIM))
     frame.Count:SetPoint("RIGHT", frame, "TOPRIGHT", -(INSET + 2 * PLATE_HEIGHT + PLATE_GAP + GAP),
-        -(INSET + PLATE_HEIGHT / 2))
+        -(TOP + PLATE_HEIGHT / 2))
 
     frame:SetScript("OnShow", function()
         frame:RegisterEvent("GLOBAL_MOUSE_DOWN")

@@ -21,6 +21,7 @@ Click the smiley button at the top right edge of the chat window. The menu opens
 - The play arrow at the end of a line plays it for you only.
 - The pin at the top right keeps the menu open when you click elsewhere; Escape or the chat button still close it.
 - The speaker next to it turns the addon off and on. When it is off, nothing plays or is sent, including lines from other players, and the chat button turns grey.
+- Shift-drag the menu by its edge or an empty spot to move it; it opens there from then on. Shift-right-click it to have it open next to the chat button again.
 
 **Emotes tab**
 
