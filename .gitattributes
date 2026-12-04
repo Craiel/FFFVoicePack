@@ -1,0 +1,8 @@
+# Left out of the release ZIP and GitHub's source archives: only the game needs what is left.
+.gitattributes export-ignore
+.gitignore export-ignore
+.github export-ignore
+CONTRIBUTING.md export-ignore
+Images/icon.xcf export-ignore
+screenshots export-ignore
+tools export-ignore

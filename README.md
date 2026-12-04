@@ -8,7 +8,7 @@ Built for WoW Forever (interface 16001). No libraries needed.
 
 ## Install
 
-Copy the `FFFVoicePack` folder into `World of Warcraft\_forever_\Interface\AddOns` and restart the game.
+Download `FFFVoicePack-<version>.zip` from the [latest release](https://github.com/Craiel/FFFVoicePack/releases/latest), not the "Source code" archives. Unpack it into `World of Warcraft\_forever_\Interface\AddOns` and restart the game. It holds one folder, `FFFVoicePack`, the name the game needs.
 
 ## Usage
 

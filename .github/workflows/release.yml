@@ -1,0 +1,30 @@
+# Attaches FFFVoicePack-<tag>.zip to a release when it is published. The ZIP holds one folder named
+# FFFVoicePack, ready to drop into Interface\AddOns; files marked export-ignore in .gitattributes stay out.
+# For an older release, run it by hand (Actions > Release ZIP > Run workflow) with the release's tag.
+name: Release ZIP
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the release to attach the ZIP to
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The export-ignore list comes from the checked-out branch, so it also applies to tags made before it.
+      - run: git archive --worktree-attributes --format=zip --prefix=FFFVoicePack/ -o "FFFVoicePack-$TAG.zip" "$TAG"
+      - run: gh release upload "$TAG" "FFFVoicePack-$TAG.zip" --clobber
