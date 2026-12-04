@@ -6,6 +6,7 @@ local DEFAULTS = {
     channel = "SELF",       -- where a click on a line goes: SELF or a chat type
     tab = "voice",          -- the menu's last tab: voice or emotes
     speakingOnly = false,   -- the emotes tab shows only emotes the character speaks
+    pinned = false,         -- the menu stays open on a click elsewhere
 }
 
 local function LoadSaved()

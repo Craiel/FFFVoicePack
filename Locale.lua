@@ -36,4 +36,10 @@ if GetLocale() == "deDE" then
     L["You are not in a guild."] = "Du bist in keiner Gilde."
     L["The game is blocking addon chat right now."] = "Das Spiel blockiert gerade Addon-Nachrichten."
     L["No matches"] = "Keine Treffer"
+    L["Pinned"] = "Angeheftet"
+    L["Not pinned"] = "Nicht angeheftet"
+    L["The menu stays open when you click elsewhere. Click to unpin."] =
+        "Das Menü bleibt offen, wenn du woanders klickst. Klick: lösen."
+    L["A click elsewhere closes the menu. Click to keep it open."] =
+        "Ein Klick woanders schließt das Menü. Klick: offen halten."
 end

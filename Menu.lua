@@ -12,6 +12,8 @@ local BOTTOM = 12
 local PLATE_HEIGHT = 20
 local SEARCH_HEIGHT = 22
 local GAP = 6
+-- Room between the plates of the tab row.
+local PLATE_GAP = 4
 -- The game's menu art reaches past the frame on each side.
 local ART_X, ART_Y = 10, 3
 -- Room between the button and the menu.
@@ -59,9 +61,9 @@ local function Place()
     end
 end
 
--- A click anywhere but the menu and the button that opened it closes the menu.
+-- A click anywhere but the menu and the button that opened it closes the menu, unless it is pinned.
 local function OnGlobalMouseDown()
-    if not frame:IsMouseOver() and not anchor:IsMouseOver() then
+    if not FFFVoicePackDB.pinned and not frame:IsMouseOver() and not anchor:IsMouseOver() then
         frame:Hide()
     end
 end
@@ -138,11 +140,34 @@ local function BuildSearch()
     end)
 end
 
+local function PinTooltip(plate)
+    Style.Tooltip(plate, "ANCHOR_RIGHT", FFFVoicePackDB.pinned and L["Pinned"] or L["Not pinned"],
+        FFFVoicePackDB.pinned and L["The menu stays open when you click elsewhere. Click to unpin."]
+        or L["A click elsewhere closes the menu. Click to keep it open."])
+end
+
+-- A pin at the right end of the tab row; a pinned menu stays open until closed with its button or Escape.
+local function BuildPin()
+    local pin = Style.Plate(frame, PLATE_HEIGHT)
+    pin:SetPoint("TOPRIGHT", -INSET, -INSET)
+    pin.idle = Style.DIM
+    pin.lit = FFFVoicePackDB.pinned
+    Style.Glyph(pin, "pin.png", 12)
+    pin:SetScript("OnClick", function(self)
+        FFFVoicePackDB.pinned = not FFFVoicePackDB.pinned
+        self.lit = FFFVoicePackDB.pinned
+        self:Paint()
+        PinTooltip(self)
+    end)
+    pin:HookScript("OnEnter", PinTooltip)
+    pin:HookScript("OnLeave", GameTooltip_Hide)
+end
+
 local function AddTab(key, previous)
     local plate = Style.Plate(frame, 10, PLATE_HEIGHT)
     Style.Label(plate, TAB_LABEL[key])
     if previous then
-        plate:SetPoint("LEFT", previous, "RIGHT", 4, 0)
+        plate:SetPoint("LEFT", previous, "RIGHT", PLATE_GAP, 0)
     else
         plate:SetPoint("TOPLEFT", INSET, -INSET)
     end
@@ -151,10 +176,10 @@ local function AddTab(key, previous)
     local pane = CreateFrame("Frame", nil, frame)
     pane:SetPoint("TOPLEFT", frame.SearchField, "BOTTOMLEFT", 0, -GAP)
     pane:SetPoint("BOTTOMRIGHT", -INSET, BOTTOM)
-    -- The tab's own switch sits at the right end of the tab row.
+    -- The tab's own switch sits at the right end of the tab row, left of the pin.
     local corner = CreateFrame("Frame", nil, pane)
     corner:SetSize(1, PLATE_HEIGHT)
-    corner:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -INSET, -INSET)
+    corner:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(INSET + PLATE_HEIGHT + PLATE_GAP), -INSET)
 
     local tab = TAB_MODULE[key].Build(pane, corner, Search)
     tab.plate, tab.pane = plate, pane
@@ -177,6 +202,7 @@ local function Build()
     art:SetAlpha(0.925)
 
     BuildSearch()
+    BuildPin()
     local previous
     for _, key in ipairs(TAB_ORDER) do
         previous = AddTab(key, previous)
@@ -192,7 +218,8 @@ local function Build()
 
     frame.Count = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     frame.Count:SetTextColor(unpack(Style.DIM))
-    frame.Count:SetPoint("RIGHT", frame, "TOPRIGHT", -(INSET + PLATE_HEIGHT + GAP), -(INSET + PLATE_HEIGHT / 2))
+    frame.Count:SetPoint("RIGHT", frame, "TOPRIGHT", -(INSET + 2 * PLATE_HEIGHT + PLATE_GAP + GAP),
+        -(INSET + PLATE_HEIGHT / 2))
 
     frame:SetScript("OnShow", function()
         frame:RegisterEvent("GLOBAL_MOUSE_DOWN")

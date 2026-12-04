@@ -19,7 +19,8 @@ Click the smiley button at the top right edge of the chat window. The menu opens
 - Pick where a click sends a line: **Me** (only you hear it), **Say**, **Party**, **Raid** or **Guild**. A channel is grey when you are not in a group, raid or guild.
 - **Click** a line to send it. **Right-click** stars it as a favourite. Favourites are listed first.
 - The play arrow at the end of a line plays it for you only.
-- The speaker at the top right turns the addon off and on. When it is off, nothing plays or is sent, including lines from other players, and the chat button turns grey.
+- The pin at the top right keeps the menu open when you click elsewhere; Escape or the chat button still close it.
+- The speaker next to it turns the addon off and on. When it is off, nothing plays or is sent, including lines from other players, and the chat button turns grey.
 
 **Emotes tab**
 
