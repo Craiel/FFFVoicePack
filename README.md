@@ -12,7 +12,7 @@ Copy the `FFFVoicePack` folder into `World of Warcraft\_forever_\Interface\AddOn
 
 ## Usage
 
-Click the smiley button at the top right edge of the chat window. The menu opens from it, next to the chat. The addon menu on the minimap and `/vp` open it too.
+Click the smiley button at the top right edge of the chat window. The menu opens from it, next to the chat. The addon menu on the minimap and `/vp` open it too. Shift-drag the button to move it; it keeps its place next to the chat. Shift-right-click puts it back at the chat's edge.
 
 **Voice pack tab**
 

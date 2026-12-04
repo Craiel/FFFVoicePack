@@ -27,6 +27,8 @@ if GetLocale() == "deDE" then
     L["Show only emotes your character speaks."] = "Zeigt nur Emotes, die deine Figur spricht."
     L["Speaks"] = "Spricht"
     L["Voice pack and emotes"] = "Voice Pack und Emotes"
+    L["Shift-drag: move"] = "Shift-Ziehen: verschieben"
+    L["Shift-right-click: back to the chat"] = "Shift-Rechtsklick: zurück an den Chat"
     L["The voice pack is off."] = "Das Voice Pack ist aus."
     L["One line every 2 seconds at most."] = "Höchstens eine Zeile alle 2 Sekunden."
     L["You are not in a group."] = "Du bist in keiner Gruppe."
