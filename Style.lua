@@ -45,16 +45,32 @@ function Style.Edge(box, lit, off)
     box.edge:SetVertexColor(unpack(off and EDGE_OFF or lit and EDGE_LIT or EDGE))
 end
 
+-- How far a switch's colour at rest brightens toward white under the mouse.
+local HOVER_LIGHTEN = 0.35
+
 local function Color(plate)
     if plate.off then
         return Style.OFF
-    elseif plate.lit or plate:IsMouseOver() then
+    elseif plate.lit then
         return Style.GOLD
+    elseif plate:IsMouseOver() then
+        -- A switch (a plate with idle) stays in its own colour, only brighter, so a click shows its new state at
+        -- once; other plates light up gold.
+        local idle = plate.idle
+        if not idle then
+            return Style.GOLD
+        end
+        return {
+            idle[1] + (1 - idle[1]) * HOVER_LIGHTEN,
+            idle[2] + (1 - idle[2]) * HOVER_LIGHTEN,
+            idle[3] + (1 - idle[3]) * HOVER_LIGHTEN,
+        }
     end
     return plate.idle or Style.TAN
 end
 
--- Redraws a plate from its state: lit (the current choice), off (unavailable), idle (its colour at rest).
+-- Redraws a plate from its state: lit (the current choice, or a switch that is on), off (unavailable), idle (its
+-- colour at rest; set it on switches).
 local function Paint(plate)
     Style.Edge(plate.box, plate.lit or plate:IsMouseOver(), plate.off)
     local r, g, b = unpack(Color(plate))
