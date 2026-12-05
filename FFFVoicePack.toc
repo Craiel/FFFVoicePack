@@ -1,6 +1,7 @@
 ## Interface: 16001
 ## Title: FFF VoicePack
 ## Notes: The Fabulous Furry Freakbrothers VoicePack and the game's emotes, a click away beside the chat
+## Notes-deDE: Das Voice Pack der Fabulous Furry Freak Brothers und die Emotes des Spiels, mit einem Klick neben dem Chat
 ## Author: Raika
 ## Version: 4.4.0
 ## SavedVariables: FFFVoicePackDB

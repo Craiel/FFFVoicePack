@@ -8,6 +8,7 @@ ns.L = L
 
 if GetLocale() == "deDE" then
     L["Voice pack"] = "Voice Pack"
+    L["Emotes"] = "Emotes"
     L["Me"] = "Ich"
     L["Play the line for yourself."] = "Spielt die Zeile nur für dich ab."
     L["Send the line to %s chat. Everyone there with the addon hears it."] =
