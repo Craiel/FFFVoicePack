@@ -18,7 +18,7 @@ Click the smiley button at the top right edge of the chat window. The menu opens
 
 - Pick where a click sends a line: **Me** (only you hear it), **Say**, **Party**, **Raid** or **Guild**. A channel is grey when you are not in a group, raid or guild.
 - **Click** a line to send it. **Right-click** stars it as a favourite. Favourites are listed first.
-- The play arrow at the end of a line plays it for you only.
+- The play arrow at the end of a line plays it for you only. While a line plays, its arrow turns into a stop sign. Stop ends the line; a line that came through Say, Party, Raid or Guild stops for everyone there with the addon. (Stopping a Say line for others works only inside instances: the game allows addon messages on Say nowhere else.)
 - The pin at the top right keeps the menu open when you click elsewhere; Escape or the chat button still close it.
 - The speaker next to it turns the addon off and on. When it is off, nothing plays or is sent, including lines from other players, and the chat button turns grey.
 - Shift-drag the menu by its edge or an empty spot to move it; it opens there from then on. Shift-right-click it to have it open next to the chat button again.

@@ -24,6 +24,8 @@ if GetLocale() == "deDE" then
     L["Click: play for yourself"] = "Klick: für dich abspielen"
     L["Right-click: favourite"] = "Rechtsklick: Favorit"
     L["Listen for yourself"] = "Für dich anhören"
+    L["Stop"] = "Stoppen"
+    L["Stop for everyone"] = "Für alle stoppen"
     L["Click: perform"] = "Klick: ausführen"
     L["Voice emotes only"] = "Nur Sprach-Emotes"
     L["Show only emotes your character speaks."] = "Zeigt nur Emotes, die deine Figur spricht."

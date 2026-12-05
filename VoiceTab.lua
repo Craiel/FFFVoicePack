@@ -138,11 +138,24 @@ end
 
 local handlers = {
     codeWidth = 28,
+    -- Play while the line is quiet, stop while it plays.
     action = {
-        glyph = "play.png",
-        tip = L["Listen for yourself"],
+        glyph = function(entry)
+            return Voice.Playing(entry.id) and "stop.png" or "play.png"
+        end,
+        tip = function(entry)
+            local playing = Voice.Playing(entry.id)
+            if not playing then
+                return L["Listen for yourself"]
+            end
+            return playing == "SELF" and L["Stop"] or L["Stop for everyone"]
+        end,
         click = function(entry)
-            ShowError(Voice.Send(entry.id, "SELF"))
+            if Voice.Playing(entry.id) then
+                ShowError(Voice.Stop(entry.id))
+            else
+                ShowError(Voice.Send(entry.id, "SELF"))
+            end
         end,
     },
     init = function(row, entry)
@@ -181,6 +194,12 @@ function VoiceTab.Build(pane, corner)
     list = ns.CreateList(pane, handlers)
     list:SetPoint("TOPLEFT", strip, "BOTTOMLEFT", 0, -6)
     list:SetPoint("BOTTOMRIGHT")
+    -- A line that starts or stops playing swaps its play and stop sign.
+    Voice.OnChange = function()
+        if list:IsVisible() then
+            list.Refresh()
+        end
+    end
 
     -- Group and guild changes grey out or light up channels while the tab shows.
     pane:SetScript("OnShow", function()
@@ -188,6 +207,7 @@ function VoiceTab.Build(pane, corner)
         pane:RegisterEvent("PLAYER_GUILD_UPDATE")
         UpdateSound()
         UpdateChannels()
+        list.Refresh()
     end)
     pane:SetScript("OnHide", pane.UnregisterAllEvents)
     pane:SetScript("OnEvent", UpdateChannels)

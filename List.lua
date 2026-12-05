@@ -32,15 +32,31 @@ local function OnRowLeave(row)
     GameTooltip:Hide()
 end
 
+-- An action's glyph or tip: a value, or a function of the line's entry.
+local function ForEntry(value, entry)
+    if type(value) == "function" then
+        return value(entry)
+    end
+    return value
+end
+
+local function ActionTooltip(button)
+    local row = button:GetParent()
+    Style.Tooltip(button, "ANCHOR_RIGHT", ForEntry(row.handlers.action.tip, row:GetElementData()))
+end
+
 local function OnActionClick(button)
     local row = button:GetParent()
     row.handlers.action.click(row:GetElementData())
+    if button:IsMouseOver() then
+        ActionTooltip(button)
+    end
 end
 
 local function OnActionEnter(button)
     button:GetParent().Hover:Show()
     button.Glyph:SetVertexColor(unpack(Style.GOLD))
-    Style.Tooltip(button, "ANCHOR_RIGHT", button:GetParent().handlers.action.tip)
+    ActionTooltip(button)
 end
 
 local function OnActionLeave(button)
@@ -78,7 +94,7 @@ local function BuildRow(row, handlers)
     if handlers.action then
         row.Action = CreateFrame("Button", nil, row)
         row.Action:SetSize(GLYPH + 8, GLYPH + 8)
-        row.Action.Glyph = Glyph(row.Action, handlers.action.glyph)
+        row.Action.Glyph = Glyph(row.Action, "play.png")
         row.Action.Glyph:SetPoint("CENTER")
         row.Action.Glyph:SetVertexColor(unpack(Style.DIM))
         row.Action:SetScript("OnClick", OnActionClick)
@@ -106,7 +122,7 @@ end
 
 -- handlers: init(row, entry) fills a row and sets row.favorite; click(entry, mouseButton); tooltip(entry) fills
 -- GameTooltip; codeWidth for a column of codes before the text; action = { glyph, tip, click(entry) } for a
--- button per line, or badge = a glyph a line may show.
+-- button per line, glyph and tip each a value or a function of the entry; or badge = a glyph a line may show.
 function ns.CreateList(parent, handlers)
     local list = CreateFrame("Frame", nil, parent)
 
@@ -117,14 +133,24 @@ function ns.CreateList(parent, handlers)
     list.ScrollBar:SetPoint("TOPLEFT", list.ScrollBox, "TOPRIGHT", 2, -2)
     list.ScrollBar:SetPoint("BOTTOMLEFT", list.ScrollBox, "BOTTOMRIGHT", 2, 2)
 
+    local function Fill(row, entry)
+        handlers.init(row, entry)
+        row.Star:SetShown(row.favorite)
+        row.Text:SetTextColor(unpack(TextColor(row)))
+        if handlers.action then
+            row.Action.Glyph:SetTexture(Style.MEDIA .. ForEntry(handlers.action.glyph, entry))
+            if GameTooltip:IsOwned(row.Action) then
+                ActionTooltip(row.Action)
+            end
+        end
+    end
+
     local view = CreateScrollBoxListLinearView()
     view:SetElementInitializer("Button", function(row, entry)
         if not row.Text then
             BuildRow(row, handlers)
         end
-        handlers.init(row, entry)
-        row.Star:SetShown(row.favorite)
-        row.Text:SetTextColor(unpack(TextColor(row)))
+        Fill(row, entry)
     end)
     view:SetElementExtent(ROW_HEIGHT)
     ScrollUtil.InitScrollBoxListWithScrollBar(list.ScrollBox, list.ScrollBar, view)
@@ -139,6 +165,13 @@ function ns.CreateList(parent, handlers)
         list.ScrollBox:SetDataProvider(CreateDataProvider(entries),
             keepScroll and ScrollBoxConstants.RetainScrollPosition or ScrollBoxConstants.DiscardScrollPosition)
         list.Empty:SetShown(#entries == 0)
+    end
+
+    -- Redraws the lines on show, for a change in what they show that leaves the list as it is.
+    function list.Refresh()
+        list.ScrollBox:ForEachFrame(function(row)
+            Fill(row, row:GetElementData())
+        end)
     end
 
     -- Uses the top line, as a left click would.
