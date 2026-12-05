@@ -12,14 +12,15 @@ if GetLocale() == "deDE" then
     L["Me"] = "Ich"
     L["Play the line for yourself."] = "Spielt die Zeile nur für dich ab."
     L["Send the line to %s chat. Everyone there with the addon hears it."] =
-        "Sendet die Zeile in den %s-Chat. Alle dort mit dem Addon hören sie."
+        "Sendet die Zeile in den Chat „%s“. Alle dort mit dem Addon hören sie."
     L["Sound on"] = "Ton an"
     L["Sound off"] = "Ton aus"
     L["Lines play and can be sent. Click to turn off."] =
         "Zeilen werden abgespielt und können gesendet werden. Klick: aus."
     L["No line plays or is sent, including ones others send. Click to turn on."] =
         "Keine Zeile wird abgespielt oder gesendet, auch keine von anderen. Klick: an."
-    L["Click: send to %s"] = "Klick: an %s senden"
+    -- The game's channel names (Sagen, Gruppe, ...) do not fit into a German sentence, so they stand in quotes.
+    L["Click: send to %s"] = "Klick: in „%s“ senden"
     L["Click: play for yourself"] = "Klick: für dich abspielen"
     L["Right-click: favourite"] = "Rechtsklick: Favorit"
     L["Listen for yourself"] = "Für dich anhören"
