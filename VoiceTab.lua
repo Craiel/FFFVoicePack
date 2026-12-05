@@ -138,8 +138,11 @@ end
 
 local handlers = {
     codeWidth = 28,
-    -- Play while the line is quiet, stop while it plays.
+    -- Play while the line is quiet, stop while it plays, with sound bars moving beside it.
     action = {
+        busy = function(entry)
+            return Voice.Playing(entry.id) ~= nil
+        end,
         glyph = function(entry)
             return Voice.Playing(entry.id) and "stop.png" or "play.png"
         end,

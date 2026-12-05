@@ -7,6 +7,12 @@ local Style = ns.Style
 local ROW_HEIGHT = 22
 local GLYPH = 11
 local HOVER_ALPHA = 0.08
+-- The sound bars a busy line shows left of its button: how many, their width and gap, their lowest and
+-- highest height, and how fast they move (radians a second; each bar its own speed, so they never line up).
+local BARS = 3
+local BAR_WIDTH, BAR_GAP = 1.5, 1
+local BAR_LOW, BAR_HIGH = 2, 7
+local BAR_SPEED = { 9.1, 12.7, 7.3 }
 
 ns.LIST_ROW_HEIGHT = ROW_HEIGHT
 
@@ -73,6 +79,40 @@ local function Glyph(parent, file)
     return glyph
 end
 
+-- Bars bounce like a level meter while shown.
+local function AnimateBars(bars, elapsed)
+    bars.time = bars.time + elapsed
+    for i, bar in ipairs(bars) do
+        local level = math.abs(math.sin(bars.time * BAR_SPEED[i] + i))
+        bar:SetHeight(BAR_LOW + (BAR_HIGH - BAR_LOW) * level)
+    end
+end
+
+local function BuildBars(row)
+    local bars = CreateFrame("Frame", nil, row)
+    bars:SetSize(BARS * BAR_WIDTH + (BARS - 1) * BAR_GAP, BAR_HIGH)
+    bars:SetPoint("RIGHT", row.Action, "LEFT", -2, 0)
+    for i = 1, BARS do
+        local bar = bars:CreateTexture(nil, "OVERLAY")
+        bar:SetColorTexture(1, 1, 1)
+        bar:SetVertexColor(unpack(Style.GOLD))
+        bar:SetWidth(BAR_WIDTH)
+        bar:SetPoint("BOTTOMLEFT", (i - 1) * (BAR_WIDTH + BAR_GAP), 0)
+        bars[i] = bar
+    end
+    bars.time = 0
+    bars:SetScript("OnUpdate", AnimateBars)
+    bars:Hide()
+    return bars
+end
+
+-- The text runs from the code to the button, or to the sound bars of a busy line.
+local function PlaceText(row, busy)
+    row.Text:ClearAllPoints()
+    row.Text:SetPoint("LEFT", row.Code, "RIGHT", row.handlers.codeWidth and 6 or 0, 0)
+    row.Text:SetPoint("RIGHT", busy and row.Bars or row.Action, "LEFT", busy and -4 or -6, 0)
+end
+
 local function BuildRow(row, handlers)
     row.handlers = handlers
     row:SetHeight(ROW_HEIGHT)
@@ -101,6 +141,9 @@ local function BuildRow(row, handlers)
         row.Action:SetScript("OnEnter", OnActionEnter)
         row.Action:SetScript("OnLeave", OnActionLeave)
         row.Action:SetPoint("RIGHT", row.Star, "LEFT", -4, 0)
+        if handlers.action.busy then
+            row.Bars = BuildBars(row)
+        end
     else
         row.Action = Glyph(row, handlers.badge)
         row.Action:SetVertexColor(unpack(Style.TAN))
@@ -114,15 +157,15 @@ local function BuildRow(row, handlers)
     row.Code:SetJustifyH("LEFT")
 
     row.Text = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    row.Text:SetPoint("LEFT", row.Code, "RIGHT", handlers.codeWidth and 6 or 0, 0)
-    row.Text:SetPoint("RIGHT", row.Action, "LEFT", -6, 0)
+    PlaceText(row, false)
     row.Text:SetJustifyH("LEFT")
     row.Text:SetWordWrap(false)
 end
 
 -- handlers: init(row, entry) fills a row and sets row.favorite; click(entry, mouseButton); tooltip(entry) fills
 -- GameTooltip; codeWidth for a column of codes before the text; action = { glyph, tip, click(entry) } for a
--- button per line, glyph and tip each a value or a function of the entry; or badge = a glyph a line may show.
+-- button per line, glyph and tip each a value or a function of the entry, and busy(entry) when a line can show
+-- moving sound bars; or badge = a glyph a line may show.
 function ns.CreateList(parent, handlers)
     local list = CreateFrame("Frame", nil, parent)
 
@@ -139,6 +182,11 @@ function ns.CreateList(parent, handlers)
         row.Text:SetTextColor(unpack(TextColor(row)))
         if handlers.action then
             row.Action.Glyph:SetTexture(Style.MEDIA .. ForEntry(handlers.action.glyph, entry))
+            if row.Bars then
+                local busy = handlers.action.busy(entry)
+                row.Bars:SetShown(busy)
+                PlaceText(row, busy)
+            end
             if GameTooltip:IsOwned(row.Action) then
                 ActionTooltip(row.Action)
             end
