@@ -59,6 +59,8 @@ local handlers = {
     init = function(row, emote)
         row.Text:SetText(emote.command)
         row.Action:SetShown(emote.speaks == true)
+        -- The speaker greys out while the character cannot speak.
+        row.Action:SetVertexColor(unpack(Emotes.Mute() and Style.OFF or Style.TAN))
         row.favorite = FFFVoicePackDB.emoteFavorites[emote.token] == true
     end,
     click = function(emote, mouseButton)
@@ -72,7 +74,12 @@ local handlers = {
     tooltip = function(emote)
         GameTooltip:SetText(emote.command, unpack(Style.GOLD))
         if emote.speaks then
-            GameTooltip:AddLine(L["Speaks"], 1, 1, 1)
+            local mute = Emotes.Mute()
+            if mute then
+                GameTooltip:AddLine(mute, unpack(Style.OFF))
+            else
+                GameTooltip:AddLine(L["Speaks"], 1, 1, 1)
+            end
         end
         GameTooltip:AddLine(L["Click: perform"], unpack(Style.TAN))
         GameTooltip:AddLine(L["Right-click: favourite"], unpack(Style.DIM))
@@ -85,6 +92,16 @@ function EmoteTab.Build(pane, corner, research)
     BuildFilter(corner, research)
     list = ns.CreateList(pane, handlers)
     list:SetAllPoints()
-    pane:SetScript("OnShow", UpdateFilter)
+    -- Taking a form, leaving it, dying or coming back greys the speakers out or lights them up while the tab shows.
+    pane:SetScript("OnShow", function()
+        pane:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
+        pane:RegisterEvent("PLAYER_DEAD")
+        pane:RegisterEvent("PLAYER_ALIVE")
+        pane:RegisterEvent("PLAYER_UNGHOST")
+        UpdateFilter()
+        list.Refresh()
+    end)
+    pane:SetScript("OnHide", pane.UnregisterAllEvents)
+    pane:SetScript("OnEvent", list.Refresh)
     return { Search = Search, UseFirst = list.UseFirst, top = 0 }
 end

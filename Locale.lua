@@ -30,6 +30,8 @@ if GetLocale() == "deDE" then
     L["Voice emotes only"] = "Nur Sprach-Emotes"
     L["Show only emotes your character speaks."] = "Zeigt nur Emotes, die deine Figur spricht."
     L["Speaks"] = "Spricht"
+    L["Your character does not speak in this form."] = "In dieser Gestalt spricht deine Figur nicht."
+    L["Your character does not speak while dead."] = "Tot spricht deine Figur nicht."
     L["Voice pack and emotes"] = "Voice Pack und Emotes"
     L["Shift-drag: move"] = "Shift-Ziehen: verschieben"
     L["Shift-right-click: back to the chat"] = "Shift-Rechtsklick: zurück an den Chat"

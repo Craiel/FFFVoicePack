@@ -18,15 +18,16 @@ Click the smiley button at the top right edge of the chat window. The menu opens
 
 - Pick where a click sends a line: **Me** (only you hear it), **Say**, **Party**, **Raid** or **Guild**. A channel is grey when you are not in a group, raid or guild.
 - **Click** a line to send it. **Right-click** stars it as a favourite. Favourites are listed first.
-- The play arrow at the end of a line plays it for you only. While a line plays, its arrow turns into a stop sign. Stop ends the line; a line that came through Say, Party, Raid or Guild stops for everyone there with the addon. (Stopping a Say line for others works only inside instances: the game allows addon messages on Say nowhere else.)
+- The play arrow at the end of a line plays it for you only. While a line plays, small sound bars move beside it and its arrow turns into a stop sign. Stop ends the line; a line that came through Say, Party, Raid or Guild stops for everyone there with the addon. (Stopping a Say line for others works only inside instances: the game allows addon messages on Say nowhere else.)
 - The pin at the top right keeps the menu open when you click elsewhere; Escape or the chat button still close it.
 - The speaker next to it turns the addon off and on. When it is off, nothing plays or is sent, including lines from other players, and the chat button turns grey.
 - Shift-drag the menu by its edge or an empty spot to move it; it opens there from then on. Shift-right-click it to have it open next to the chat button again.
 
 **Emotes tab**
 
+- Lists every emote the game has a command for. Commands with no emote behind them in WoW Forever (such as `/wince`, `/quack` or `/forthealliance`) are left out.
 - **Click** an emote to perform it. **Right-click** stars it as a favourite.
-- A speaker marks the emotes your character speaks. The filter at the top right lists just those.
+- A speaker marks the emotes your character speaks. The filter at the top right lists just those. The speakers turn grey while your character cannot speak: in an animal form such as Ghost Wolf, Cat or Bear Form, or while dead.
 
 In both tabs, type in the search box to filter, and press **Enter** to use the top match.
 
