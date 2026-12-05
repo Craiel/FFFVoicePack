@@ -221,7 +221,10 @@ end
 
 local function Build()
     frame = CreateFrame("Frame", "FFFVoicePackMenu", UIParent)
-    frame:SetFrameStrata("DIALOG")
+    -- Same layer as bags and the character window, so the world map and other full windows cover it; a click
+    -- brings it in front of the windows on its layer.
+    frame:SetFrameStrata("MEDIUM")
+    frame:SetToplevel(true)
     frame:SetClampedToScreen(true)
     frame:EnableMouse(true)
     frame:SetMovable(true)
