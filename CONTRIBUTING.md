@@ -10,6 +10,32 @@ Please note we have a code of conduct, please follow it in all your interactions
 1. You may merge the Pull Request in once you have the sign-off, or if you 
    do not have permission to do that, you may request the reviewer to merge it for you.
 
+## Release Process
+
+Versions follow `MAJOR.MINOR.PATCH`; the tag has the same name as the version in the `.toc`, with no `v` in front.
+
+1. Raise `## Version:` in `FFFVoicePack.toc`: the minor number for new features, the patch number for fixes only.
+   Commit it as `Version <version>`.
+2. Tag that commit and push both:
+
+   ```
+   git tag <version>
+   git push origin master refs/tags/<version>
+   ```
+
+3. On GitHub, open Releases > Draft a new release, pick the tag, give it the version as title, list what changed
+   since the last release, keep "Set as the latest release" ticked and publish it.
+4. The *Release ZIP* workflow (`.github/workflows/release.yml`) then attaches `FFFVoicePack-<version>.zip` to the
+   release within about a minute. Check it is there. It holds one folder, `FFFVoicePack`, ready to unpack into
+   `Interface\AddOns`; players download this file, not the "Source code" archives.
+
+What goes into the ZIP: everything in the tagged commit except the paths marked `export-ignore` in
+`.gitattributes` (tools, screenshots, the icon's source file and the repository's own files). A new file that
+players do not need gets a line there.
+
+If the ZIP is missing or wrong, fix the cause and run the workflow by hand: Actions > Release ZIP > Run workflow,
+with the release's tag. It replaces a ZIP of the same name. The same works for releases made before the workflow.
+
 ## Code of Conduct
 
 ### Our Pledge
